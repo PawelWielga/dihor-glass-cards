@@ -166,3 +166,9 @@ Use Conventional Commits:
 PL: Playwright emuluje Chromium desktop/Android i WebKit touch. Nie zastępuje testu na fizycznym Android WebView oraz iOS WKWebView. Przed wydaniem sprawdź: OFF → ON → OFF, aktualizację z automatyzacji, przytrzymanie i scroll, wyciszenie TV, brak sieci i powrót aplikacji z tła, orientację i jasny/ciemny motyw oraz instalację HACS i rollback. Karta TV w wąskich kolumnach domyślnie zajmuje 3 wiersze Sections; istniejące konfiguracje z 2 wierszami nadal są akceptowane.
 
 EN: Playwright emulates desktop/Android Chromium and touch WebKit; it does not replace physical Android WebView and iOS WKWebView tests. Before release, check OFF → ON → OFF, automation-driven state updates, hold and scroll, TV mute, offline/reconnection and foreground/background, orientation and light/dark theme, and HACS installation/rollback. The TV card defaults to 3 Sections rows for narrow layouts; existing 2-row configurations are still accepted.
+
+## Retencja CI / CI retention
+
+PL: Raporty nieudanych testów Playwright i zakończone wykonania GitHub Actions zachowujemy przez 30 dni. Cleanup nie usuwa tagów ani assetów GitHub Release. Przed usuwaniem zbiera pełną listę identyfikatorów, aby nie pomijać kolejnych stron API.
+
+EN: Failed Playwright reports and completed GitHub Actions runs are retained for 30 days. Cleanup does not delete release tags or assets. It collects all IDs before deleting to avoid skipping paginated API results.

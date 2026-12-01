@@ -19,7 +19,7 @@
 }
 
 body {
-  font-family: 'Roboto', sans-serif;
+  font-family: system-ui, sans-serif;
   background: var(--bg-gradient);
   min-height: 100vh;
   color: #f8fafc;
