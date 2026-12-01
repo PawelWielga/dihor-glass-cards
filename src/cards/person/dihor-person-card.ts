@@ -4,6 +4,7 @@ import { keyed } from 'lit/directives/keyed.js';
 import { batteryPercentage, chargingState as normalizeChargingState } from '../../shared/entity-utils';
 import { BaseCardConfig, BaseDihorCard } from '../../shared/base-card';
 import { registerCustomCard } from '../../shared/custom-card-registry';
+import { CardActionHandler, type CardAction } from '../../shared/action-handler';
 import cardCssStr from './dihor-person-card.css';
 
 export interface PersonCardConfig extends BaseCardConfig {
@@ -33,10 +34,16 @@ type DihorActionConfig = {
 };
 
 export class PersonCard extends BaseDihorCard<PersonCardConfig> {
-  private holdTimer?: number;
-  private tapTimer?: number;
-  private holdTriggered = false;
-  private suppressNextClick = false;
+  private readonly actions = new CardActionHandler({
+    enabled: () => this.isConnected && Boolean(this._config?.entity && this.hass?.states[this._config.entity]),
+    configured: (action) => {
+      if (!this._config) return false;
+      const config = this.buildActionConfig();
+      const name = config[`${action}_action` as 'tap_action' | 'hold_action' | 'double_tap_action'].action;
+      return Boolean(name && name !== 'none');
+    },
+    emit: (action) => this.fireAction(action),
+  });
   @state() private failedAvatar?: string;
   private avatarKey?: string;
   private retryAvatar = () => { this.failedAvatar = undefined; };
@@ -52,6 +59,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
 
   setConfig(config: PersonCardConfig) {
     PersonCard.validateConfig(config);
+    this.actions.reset();
     super.setConfig(config);
   }
 
@@ -304,19 +312,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
   disconnectedCallback() {
     super.disconnectedCallback();
     window.removeEventListener('online', this.retryAvatar);
-    this.clearActionTimers();
-  }
-
-  private clearActionTimers() {
-    if (this.holdTimer) {
-      window.clearTimeout(this.holdTimer);
-      this.holdTimer = undefined;
-    }
-
-    if (this.tapTimer) {
-      window.clearTimeout(this.tapTimer);
-      this.tapTimer = undefined;
-    }
+    this.actions.reset();
   }
 
   private buildActionConfig() {
@@ -329,7 +325,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
     };
   }
 
-  private fireAction(action: 'tap' | 'hold' | 'double_tap') {
+  private fireAction(action: CardAction) {
     if (!this._config?.entity) return;
 
     this.dispatchEvent(
@@ -342,60 +338,6 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
         },
       })
     );
-  }
-
-  private handlePointerDown(event: PointerEvent) {
-    if (event.button !== 0 || !this._config?.entity) return;
-    this.holdTriggered = false;
-    window.clearTimeout(this.holdTimer);
-    this.holdTimer = window.setTimeout(() => {
-      this.holdTriggered = true;
-      this.suppressNextClick = true;
-      this.fireAction('hold');
-    }, 500);
-  }
-
-  private handlePointerEnd() {
-    window.clearTimeout(this.holdTimer);
-    this.holdTimer = undefined;
-  }
-
-  private handleClick(event: MouseEvent) {
-    if (this.suppressNextClick || this.holdTriggered) {
-      event.preventDefault();
-      event.stopPropagation();
-      this.suppressNextClick = false;
-      this.holdTriggered = false;
-      return;
-    }
-
-    if (this.tapTimer) {
-      window.clearTimeout(this.tapTimer);
-      this.tapTimer = undefined;
-      this.fireAction('double_tap');
-      return;
-    }
-
-    this.tapTimer = window.setTimeout(() => {
-      this.fireAction('tap');
-      this.tapTimer = undefined;
-    }, 260);
-  }
-
-  private handleDoubleClick(event: MouseEvent) {
-    event.preventDefault();
-  }
-
-  private handleContextMenu(event: MouseEvent) {
-    if (this.holdTriggered) {
-      event.preventDefault();
-    }
-  }
-
-  private handleKeyDown(event: KeyboardEvent) {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    this.fireAction('tap');
   }
 
   protected willUpdate() {
@@ -454,14 +396,15 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
         tabindex="0"
         role="button"
         aria-label=${ariaLabel}
-        @pointerdown=${this.handlePointerDown}
-        @pointerup=${this.handlePointerEnd}
-        @pointerleave=${this.handlePointerEnd}
-        @pointercancel=${this.handlePointerEnd}
-        @click=${this.handleClick}
-        @dblclick=${this.handleDoubleClick}
-        @contextmenu=${this.handleContextMenu}
-        @keydown=${this.handleKeyDown}
+        @pointerdown=${this.actions.pointerDown}
+        @pointermove=${this.actions.pointerMove}
+        @pointerup=${this.actions.pointerUp}
+        @pointerleave=${this.actions.cancelPointer}
+        @pointercancel=${this.actions.cancelPointer}
+        @click=${this.actions.click}
+        @dblclick=${this.actions.doubleClick}
+        @contextmenu=${this.actions.contextMenu}
+        @keydown=${this.actions.keyboard}
       >
         <div class="glass-shine"></div>
         <div class="card-content person-card-content">
