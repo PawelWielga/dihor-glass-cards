@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="cards/person/dihor-person-card.css" />
   <link rel="stylesheet" href="cards/toggle-button/dihor-toggle-button-card.css" />
   <link rel="stylesheet" href="cards/minecraft/dihor-minecraft-card.css" />
+  <link rel="stylesheet" href="cards/tv-remote/dihor-tv-remote-card.css" />
 
   <!-- Dodanie czcionki ROBOTO -->
   <link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet" />
@@ -632,8 +633,7 @@
         });
     }
 
-    document.addEventListener('DOMContentLoaded', async () => {
-      await Promise.all(DEMO_CARDS.map(card => customElements.whenDefined(parseUsage(card.usage).type)));
+    document.addEventListener('DOMContentLoaded', () => {
       setupThemeToggle();
       displayDocsVersion();
       renderCards();

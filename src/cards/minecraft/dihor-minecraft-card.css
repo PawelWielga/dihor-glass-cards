@@ -123,17 +123,27 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 360px) {
-  .dihor-card-title {
-    font-size: 17px;
+/* Respond to the actual Lovelace card width; viewport fallback for older engines. */
+@supports (container-type: inline-size) {
+  :host { container-type: inline-size; }
+  @container (max-width: 360px) {
+    .dihor-card { --dihor-card-padding: 8px; }
+    .dihor-card-title { font-size: 16px; }
+    .server-stats-grid { gap: 6px; }
+    .stat-item { padding-inline: 4px; min-height: 48px; }
+    .stat-label { font-size: 10px; overflow-wrap: anywhere; max-width: 100%; }
+    .stat-value { font-size: 12px; }
   }
+}
 
-  .server-stats-grid {
-    gap: 8px;
-  }
-
-  .stat-item {
-    padding-inline: 6px;
+@supports not (container-type: inline-size) {
+  @media (max-width: 360px) {
+    .dihor-card { --dihor-card-padding: 8px; }
+    .dihor-card-title { font-size: 16px; }
+    .server-stats-grid { gap: 6px; }
+    .stat-item { padding-inline: 4px; min-height: 48px; }
+    .stat-label { font-size: 10px; overflow-wrap: anywhere; max-width: 100%; }
+    .stat-value { font-size: 12px; }
   }
 }
 

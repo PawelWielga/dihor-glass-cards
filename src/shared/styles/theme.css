@@ -4,18 +4,14 @@
     --ha-card-background,
     var(--card-background-color, rgba(255, 255, 255, 0.72))
   );
-  --dihor-glass-card-bg: color-mix(in srgb, var(--dihor-card-bg) 62%, transparent);
+  --dihor-glass-card-bg: var(--dihor-card-bg);
   --dihor-glass-sheen: rgba(255, 255, 255, 0.2);
   --dihor-glass-sheen-soft: rgba(255, 255, 255, 0.06);
   --dihor-glass-inner-border: rgba(255, 255, 255, 0.18);
   --dihor-glass-blur: 18px;
   --dihor-card-border-size: 1px;
   --dihor-card-border-radius: var(--ha-card-border-radius, 14px);
-  --dihor-card-border-color: color-mix(
-    in srgb,
-    var(--ha-card-border-color, rgba(255, 255, 255, 0.24)) 42%,
-    transparent
-  );
+  --dihor-card-border-color: var(--ha-card-border-color, rgba(255, 255, 255, 0.24));
   --dihor-card-shadow: var(--ha-card-box-shadow, 0 12px 30px rgba(15, 23, 42, 0.12));
   --dihor-card-padding: 14px;
   --dihor-content-gap: 10px;
@@ -26,11 +22,15 @@
   --dihor-toggle-size: 112px;
   --dihor-toggle-icon-size: 34px;
   --dihor-shine-opacity: 0.72;
+  --dihor-transition-duration: 0.2s;
+  --dihor-color-transition-duration: 0.3s;
+  --dihor-hover-transform: translateY(-1px);
+  --dihor-press-transform: scale(0.97);
 
   --dihor-title-color: var(--primary-text-color, #1d1d1f);
   --dihor-subtitle-color: var(--secondary-text-color, #596275);
-  --dihor-stat-bg: color-mix(in srgb, var(--dihor-card-bg) 34%, transparent);
-  --dihor-stat-border-color: color-mix(in srgb, var(--dihor-card-border-color) 72%, transparent);
+  --dihor-stat-bg: var(--secondary-background-color, var(--dihor-card-bg));
+  --dihor-stat-border-color: var(--dihor-card-border-color);
 
   --dihor-badge-online-bg: #4caf50;
   --dihor-badge-offline-bg: #ff3b30;
@@ -38,17 +38,49 @@
   --dihor-badge-version-bg: #007aff;
   --dihor-badge-latency-bg: #ff9500;
 
-  --dihor-divider-color: color-mix(
-    in srgb,
-    var(--divider-color, rgba(255, 255, 255, 0.22)) 48%,
-    transparent
-  );
+  --dihor-divider-color: var(--divider-color, rgba(255, 255, 255, 0.22));
   --dihor-focus-ring: var(--primary-color, #03a9f4);
   --dihor-toggle-active-color: var(--primary-color, #03a9f4);
   --dihor-toggle-active-glow: rgba(3, 169, 244, 0.28);
-  --dihor-toggle-surface-bg: color-mix(in srgb, var(--dihor-card-bg) 58%, transparent);
+  --dihor-toggle-surface-bg: var(--dihor-card-bg);
   --dihor-toggle-icon-color: var(--primary-text-color, #1d1d1f);
   --dihor-toggle-label-color: var(--primary-text-color, #1d1d1f);
+}
+
+@supports (background: color-mix(in srgb, white, black)) {
+  :host {
+    --dihor-glass-card-bg: color-mix(in srgb, var(--dihor-card-bg) 62%, transparent);
+    --dihor-card-border-color: color-mix(
+      in srgb,
+      var(--ha-card-border-color, rgba(255, 255, 255, 0.24)) 42%,
+      transparent
+    );
+    --dihor-stat-bg: color-mix(in srgb, var(--dihor-card-bg) 34%, transparent);
+    --dihor-stat-border-color: color-mix(in srgb, var(--dihor-card-border-color) 72%, transparent);
+    --dihor-divider-color: color-mix(
+      in srgb,
+      var(--divider-color, rgba(255, 255, 255, 0.22)) 48%,
+      transparent
+    );
+    --dihor-toggle-surface-bg: color-mix(in srgb, var(--dihor-card-bg) 58%, transparent);
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :host {
+    --dihor-glass-card-bg: var(--card-background-color, var(--primary-background-color, #e5e7eb));
+    --dihor-toggle-surface-bg: var(--dihor-glass-card-bg);
+    --dihor-stat-bg: var(--secondary-background-color, var(--dihor-glass-card-bg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    --dihor-transition-duration: 0s;
+    --dihor-color-transition-duration: 0s;
+    --dihor-hover-transform: none;
+    --dihor-press-transform: none;
+  }
 }
 
 .dihor-theme-light {

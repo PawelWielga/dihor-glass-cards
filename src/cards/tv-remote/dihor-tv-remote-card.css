@@ -1,5 +1,5 @@
 .tv-remote-card {
-  --dihor-tv-button-size: 42px;
+  --dihor-tv-button-size: 44px;
 }
 
 .tv-remote-card.is-unavailable {
@@ -114,10 +114,10 @@
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
+    background-color var(--dihor-transition-duration) ease,
+    border-color var(--dihor-transition-duration) ease,
+    box-shadow var(--dihor-transition-duration) ease,
+    transform var(--dihor-transition-duration) ease;
 }
 
 .tv-remote-button ha-icon {
@@ -127,17 +127,23 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .tv-remote-button:not(:disabled):not(.is-pressed):hover {
-    transform: translateY(-1px);
-    background:
-      linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04)),
-      color-mix(in srgb, var(--dihor-toggle-surface-bg) 82%, rgba(255, 255, 255, 0.16));
-    border-color: color-mix(in srgb, var(--dihor-card-border-color) 68%, rgba(255, 255, 255, 0.36));
+  .tv-remote-button:not(:disabled):not(.is-pressed):not(:active):hover {
+    transform: var(--dihor-hover-transform);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04)), var(--dihor-toggle-surface-bg);
+  }
+
+  @supports (background: color-mix(in srgb, white, black)) {
+    .tv-remote-button:not(:disabled):not(.is-pressed):not(:active):hover {
+        background:
+          linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04)),
+          color-mix(in srgb, var(--dihor-toggle-surface-bg) 82%, rgba(255, 255, 255, 0.16));
+        border-color: color-mix(in srgb, var(--dihor-card-border-color) 68%, rgba(255, 255, 255, 0.36));
+    }
   }
 }
 
 .tv-remote-button:not(:disabled):active {
-  transform: scale(0.97);
+  transform: var(--dihor-press-transform);
 }
 
 .tv-remote-button:focus-visible {
@@ -146,11 +152,17 @@
 }
 
 .tv-remote-button.is-pressed {
-  color: var(--text-primary-color, #ffffff);
-  background:
+  color: var(--text-primary-color, #ffffff);  background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06)), var(--dihor-toggle-active-color);
+  border-color: var(--dihor-toggle-active-color);
+}
+
+@supports (background: color-mix(in srgb, white, black)) {
+  .tv-remote-button.is-pressed {
+    background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06)),
     color-mix(in srgb, var(--dihor-toggle-active-color) 66%, var(--dihor-glass-card-bg));
-  border-color: color-mix(in srgb, var(--dihor-toggle-active-color) 62%, rgba(255, 255, 255, 0.32));
+    border-color: color-mix(in srgb, var(--dihor-toggle-active-color) 62%, rgba(255, 255, 255, 0.32));
+  }
 }
 
 .tv-remote-button:disabled {
@@ -190,42 +202,91 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 420px) {
-  .tv-remote-card {
-    --dihor-tv-button-size: 38px;
+/* Respond to the actual Lovelace card width; viewport fallback for older engines. */
+@supports (container-type: inline-size) {
+  :host { container-type: inline-size; }
+  @container (max-width: 360px) {
+    .tv-remote-card {
+      --dihor-tv-button-size: 44px;
+      --dihor-card-padding: 8px;
+    }
+    .tv-remote-content {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      align-content: start;
+      overflow-y: auto;
+      gap: 8px;
+    }
+    .tv-remote-controls {
+      grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+      justify-content: stretch;
+      max-width: 100%;
+      gap: 6px;
+    }
+    .tv-remote-button {
+      justify-self: center;
+    }
+    .tv-remote-app {
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 8px;
+    }
+    .tv-remote-app-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+    }
+    .tv-remote-app-icon ha-icon {
+      --mdc-icon-size: 28px;
+      width: 28px;
+      height: 28px;
+    }
+    .tv-remote-app-image {
+      width: 28px;
+      height: 28px;
+    }
   }
+}
 
-  .tv-remote-content {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .tv-remote-controls {
-    grid-template-columns: repeat(6, var(--dihor-tv-button-size));
-    justify-content: start;
-    max-width: 100%;
-    overflow-x: auto;
-    padding-bottom: 2px;
-  }
-
-  .tv-remote-app {
-    grid-template-columns: 56px minmax(0, 1fr);
-  }
-
-  .tv-remote-app-icon {
-    width: 56px;
-    height: 56px;
-    border-radius: 16px;
-  }
-
-  .tv-remote-app-icon ha-icon {
-    --mdc-icon-size: 30px;
-    width: 30px;
-    height: 30px;
-  }
-
-  .tv-remote-app-image {
-    width: 30px;
-    height: 30px;
+@supports not (container-type: inline-size) {
+  @media (max-width: 360px) {
+    .tv-remote-card {
+      --dihor-tv-button-size: 44px;
+      --dihor-card-padding: 8px;
+    }
+    .tv-remote-content {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      align-content: start;
+      overflow-y: auto;
+      gap: 8px;
+    }
+    .tv-remote-controls {
+      grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+      justify-content: stretch;
+      max-width: 100%;
+      gap: 6px;
+    }
+    .tv-remote-button {
+      justify-self: center;
+    }
+    .tv-remote-app {
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 8px;
+    }
+    .tv-remote-app-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+    }
+    .tv-remote-app-icon ha-icon {
+      --mdc-icon-size: 28px;
+      width: 28px;
+      height: 28px;
+    }
+    .tv-remote-app-image {
+      width: 28px;
+      height: 28px;
+    }
   }
 }
 

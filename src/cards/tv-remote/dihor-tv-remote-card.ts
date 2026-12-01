@@ -309,7 +309,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
 
   getGridOptions() {
     return {
-      rows: 2,
+      rows: 3,
       columns: 4,
       min_rows: 2,
       min_columns: 3,
