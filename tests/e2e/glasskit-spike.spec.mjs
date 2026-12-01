@@ -11,16 +11,26 @@ test('GlassKit spike: shadow DOM, reactive toggle and HA theme', async ({page, h
   await page.goto('/');
   const baseline = page.locator('dihor-toggle-button-card').nth(1);
   await expect(baseline.locator('button')).toBeVisible();
+  const localOff = await baseline.locator('button').evaluate(el => getComputedStyle(el).backgroundImage);
   await baseline.evaluate((card, {upstream,adapter}) => {
     card.setAttribute('data-spike-theme','dark');
-    const style = document.createElement('style');
-    style.id = 'glasskit-spike';
-    style.textContent = upstream + '\n' + adapter;
-    card.shadowRoot.append(style);
+    const root = card.shadowRoot;
+    const css = upstream + '\n' + adapter;
+    if (root.adoptedStyleSheets?.length) {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(css);
+      root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+    } else {
+      const style = document.createElement('style');
+      style.textContent = css;
+      root.append(style);
+    }
   }, {upstream,adapter});
   const button = baseline.locator('button');
   const activate = () => hasTouch ? button.tap() : button.click();
   const off = await button.evaluate(el => getComputedStyle(el).backgroundImage);
+  expect(off).toContain('linear-gradient');
+  expect(off).not.toBe(localOff);
   await activate();
   await expect(button).toHaveAttribute('aria-pressed','true');
   await expect.poll(() => button.evaluate(el => getComputedStyle(el).backgroundImage)).not.toBe(off);
@@ -28,6 +38,7 @@ test('GlassKit spike: shadow DOM, reactive toggle and HA theme', async ({page, h
   expect(on).toContain('linear-gradient');
   await activate();
   await expect(button).toHaveAttribute('aria-pressed','false');
+  if (!hasTouch) await page.mouse.move(0,0);
   await expect.poll(() => button.evaluate(el => getComputedStyle(el).backgroundImage)).toBe(off);
   await baseline.evaluate(el => el.setAttribute('data-spike-theme','light'));
   const light = await button.evaluate(el => getComputedStyle(el).backgroundImage);
@@ -71,9 +82,17 @@ test('GlassKit spike: comparative update timing (diagnostic only)', async ({page
         await card.updateComplete;
         if(variant==='candidate'){
           card.setAttribute('data-spike-theme','dark');
-          const style=document.createElement('style');
-          style.textContent=upstream+'\n'+adapter;
-          card.shadowRoot.append(style);
+          const root=card.shadowRoot;
+          const css=upstream+'\n'+adapter;
+          if(root.adoptedStyleSheets?.length){
+            const sheet=new CSSStyleSheet();
+            sheet.replaceSync(css);
+            root.adoptedStyleSheets=[...root.adoptedStyleSheets,sheet];
+          }else{
+            const style=document.createElement('style');
+            style.textContent=css;
+            root.append(style);
+          }
         }
         cards.push(card);
       }
