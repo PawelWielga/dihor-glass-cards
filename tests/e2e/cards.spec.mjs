@@ -394,6 +394,9 @@ test('active color reaches the external label and survives CSS feature fallbacks
         if (condition.includes('color-mix')) return '';
         if (condition.includes('backdrop-filter')) return condition.startsWith('not') ? flatten(rule.cssRules) : '';
       }
+      // CSSStyleRule also exposes cssRules on engines supporting CSS nesting.
+      // Keep ordinary declarations intact; only descend into grouping rules.
+      if (rule.type === CSSRule.STYLE_RULE) return rule.cssText;
       if ('cssRules' in rule) return rule.cssText.split('{',1)[0] + '{' + flatten(rule.cssRules) + '}';
       return rule.cssText;
     }).join('\n');
