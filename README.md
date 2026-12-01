@@ -10,6 +10,8 @@ PL: `dihor-glass-cards` to paczka kart do Home Assistant w stylu glass. Dodaje k
 
 EN: `dihor-glass-cards` is a glass-style Home Assistant card package. It adds ready-to-use Lovelace cards that you can place on a dashboard without writing custom code.
 
+[Live preview / Podgląd na żywo](https://pawelwielga.github.io/dihor-glass-cards/)
+
 ## Co zawiera / What's Included
 
 ### `dihor-minecraft-card`

@@ -53,7 +53,7 @@ if (fs.existsSync(manifestPath)) {
   fs.copyFileSync(manifestPath, path.join(cardsTargetDir, 'cards-docs.json'));
   console.log(`Copied ${manifestPath} -> ${path.join(cardsTargetDir, 'cards-docs.json')}`);
 } else {
-  console.warn(`Missing cards manifest: ${manifestPath}`);
+  throw new Error(`Missing cards manifest: ${manifestPath}`);
 }
 
 const manifest = fs.existsSync(manifestPath)
