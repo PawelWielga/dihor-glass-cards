@@ -71,9 +71,16 @@ export class CardActionHandler {
     this.suppressClick = true;
   };
 
+  blur = () => {
+    if (this.pointer) {
+      this.pointer = undefined;
+      this.suppressClick = true;
+    }
+  };
+
   click = (event: MouseEvent) => {
     if (!this.options.enabled()) return;
-    if (event.detail !== 0 && 'isPrimary' in event && !(event as PointerEvent).isPrimary) return;
+    // Native click events are not guaranteed to preserve pointerdown's isPrimary flag.
     // detail === 0 is keyboard/assistive-technology activation, not a held pointer.
     if (event.detail === 0) {
       this.emit('tap');

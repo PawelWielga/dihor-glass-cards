@@ -259,7 +259,7 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
             @pointerleave=${this.actions.cancelPointer}
             @pointercancel=${this.actions.cancelPointer}
             @lostpointercapture=${this.actions.cancelPointer}
-            @blur=${this.actions.reset}
+            @blur=${this.actions.blur}
             @click=${this.actions.click}
             @dblclick=${this.actions.doubleClick}
             @contextmenu=${this.actions.contextMenu}

@@ -26,6 +26,11 @@
     // Minimal Home Assistant icon shim for standalone docs preview.
     if (!customElements.get('ha-icon')) {
       class HaIcon extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode: 'open' });
+        }
+
         static get observedAttributes() {
           return ['icon'];
         }
@@ -50,7 +55,8 @@
             'mdi:battery-70': 'M16 20H6V4h10v16m2-13h1v10h-1v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3M8 17h6v-3H8v3m0-4h6v-3H8v3m0-4h6V6H8v3Z',
           };
           const path = paths[icon] || paths['mdi:toggle-switch'];
-          this.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="${path}"></path></svg>`;
+          // Keep the mock icon's children out of Lit's light-DOM template traversal.
+          this.shadowRoot.innerHTML = `<style>:host{display:inline-flex;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px)}svg{width:100%;height:100%;display:block}</style><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="${path}"></path></svg>`;
         }
       }
       customElements.define('ha-icon', HaIcon);

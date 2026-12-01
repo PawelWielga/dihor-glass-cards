@@ -9,6 +9,7 @@ const svgAvatar = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http:/
 test.beforeEach(async ({ page }) => {
   // A deterministic fixture, with no external HA, fonts or image services.
   await page.route('https://**/*', route => route.abort());
+  page.on('pageerror', error => console.error('[preview page error]', error.message));
   await page.goto('/');
   await expect(page.locator('dihor-toggle-button-card').first().locator('button')).toBeVisible();
 });
@@ -73,7 +74,9 @@ test('Person fallback and recovery; battery data survives a missing sensor', asy
 
 test('Minecraft unknown is not online', async ({ page }) => {
   const card = page.locator('dihor-minecraft-card');
+  await expect(card.locator('.dihor-card-title')).toContainText('Survival Server');
   await expect(card.locator('.dihor-badge')).toHaveText('Online');
+  await expect(card.locator('.stat-value').first()).toHaveText('5 / 20');
   await setState(page, 'server_minecraft_status', 'unknown');
   await expect(card.locator('.dihor-badge')).toHaveText('Unknown');
   await setState(page, 'server_minecraft_status', 'off');
