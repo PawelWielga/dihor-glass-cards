@@ -1,6 +1,7 @@
 import { html, css, unsafeCSS } from 'lit';
 import { BaseCardConfig, BaseDihorCard } from '../../shared/base-card';
 import { registerCustomCard } from '../../shared/custom-card-registry';
+import type { HassFormField } from '../../../types/home-assistant';
 
 import { availableText, minecraftStatus, nonNegativeNumber } from '../../shared/entity-utils';
 import cardCssStr from './dihor-minecraft-card.css';
@@ -59,12 +60,12 @@ export class MinecraftCard extends BaseDihorCard<MinecraftCardConfig> {
           },
         },
       ],
-      computeLabel: (schema: any) => {
+      computeLabel: (schema: HassFormField) => {
         if (schema.name === 'entity_prefix') return 'Entity Prefix';
         if (schema.name === 'title') return 'Card Title';
         return undefined;
       },
-      computeHelper: (schema: any) => {
+      computeHelper: (schema: HassFormField) => {
         if (schema.name === 'entity_prefix') {
           return "Prefix for Minecraft sensor entities (e.g., 'minecraft_server' for sensor.minecraft_server_status)";
         }

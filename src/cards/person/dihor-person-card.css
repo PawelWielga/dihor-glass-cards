@@ -5,6 +5,7 @@
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .person-card:focus-visible {

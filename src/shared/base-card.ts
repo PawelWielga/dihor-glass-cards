@@ -10,7 +10,7 @@ export interface BaseCardConfig {
 
 export abstract class BaseDihorCard<ConfigType extends BaseCardConfig>
   extends LitElement
-  implements LovelaceCard
+  implements LovelaceCard<ConfigType>
 {
   @property({ attribute: false }) public hass!: HomeAssistant;
   @state() protected _config!: ConfigType;

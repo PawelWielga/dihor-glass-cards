@@ -2,6 +2,7 @@ import { html, css, unsafeCSS, nothing } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { BaseCardConfig, BaseDihorCard } from '../../shared/base-card';
 import { registerCustomCard } from '../../shared/custom-card-registry';
+import type { HassFormField, HassActionConfig } from '../../../types/home-assistant';
 import { CardActionHandler, type CardAction } from '../../shared/action-handler';
 import cardCssStr from './dihor-toggle-button-card.css';
 import { isUnavailable } from '../../shared/entity-utils';
@@ -13,15 +14,10 @@ export interface ToggleButtonCardConfig extends BaseCardConfig {
   show_label?: boolean;
   show_label_under?: boolean;
   active_color?: string;
-  tap_action?: DihorActionConfig;
-  hold_action?: DihorActionConfig;
-  double_tap_action?: DihorActionConfig;
+  tap_action?: HassActionConfig;
+  hold_action?: HassActionConfig;
+  double_tap_action?: HassActionConfig;
 }
-
-type DihorActionConfig = {
-  action?: string;
-  [key: string]: unknown;
-};
 
 export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
   private readonly actions = new CardActionHandler({
@@ -138,7 +134,7 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
           ],
         },
       ],
-      computeLabel: (schema: any) => {
+      computeLabel: (schema: HassFormField) => {
         switch (schema.name) {
           case 'entity':
             return 'Entity';
@@ -161,7 +157,7 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
         }
         return undefined;
       },
-      computeHelper: (schema: any) => {
+      computeHelper: (schema: HassFormField) => {
         switch (schema.name) {
           case 'entity':
             return 'Entity to control (toggle on/off)';
@@ -235,7 +231,7 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
 
     const icon =
       this._config.icon ||
-      (stateObj?.attributes?.icon as string | undefined) ||
+      stateObj?.attributes?.icon ||
       'mdi:toggle-switch';
 
     const isOn = stateObj?.state === 'on';
@@ -262,6 +258,8 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
             @pointerup=${this.actions.pointerUp}
             @pointerleave=${this.actions.cancelPointer}
             @pointercancel=${this.actions.cancelPointer}
+            @lostpointercapture=${this.actions.cancelPointer}
+            @blur=${this.actions.reset}
             @click=${this.actions.click}
             @dblclick=${this.actions.doubleClick}
             @contextmenu=${this.actions.contextMenu}

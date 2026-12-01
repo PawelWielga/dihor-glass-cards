@@ -1,22 +1,45 @@
+export interface HassEntityAttributes {
+  friendly_name?: string;
+  icon?: string;
+  entity_picture?: string;
+  source?: string;
+  app_name?: string;
+  media_title?: string;
+  supported_features?: number;
+  is_volume_muted?: boolean;
+  [key: string]: unknown;
+}
+
+export interface HassEntity {
+  state: string;
+  last_changed?: string;
+  last_updated?: string;
+  attributes: HassEntityAttributes;
+}
+
+export interface HassActionConfig {
+  action?: string;
+  [key: string]: unknown;
+}
+
+export interface HassFormField {
+  name: string;
+}
+
 export interface HomeAssistant {
-  states: Record<string, {
-    state: string;
-    last_changed?: string;
-    last_updated?: string;
-    attributes: Record<string, any>;
-  }>;
+  states: Record<string, HassEntity | undefined>;
   themes?: {
     darkMode?: boolean;
   };
   callService(
     domain: string,
     service: string,
-    serviceData?: Record<string, any>
-  ): Promise<void>;
+    serviceData?: Record<string, unknown>
+  ): Promise<unknown>;
   callApi?<T>(
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     path: string,
-    parameters?: Record<string, any>
+    parameters?: Record<string, unknown>
   ): Promise<T>;
 }
 
@@ -29,10 +52,10 @@ export interface LovelaceGridOptions {
   max_columns?: number;
 }
 
-export interface LovelaceCard {
+export interface LovelaceCard<Config = Record<string, unknown>> {
   readonly card: HTMLElement;
   readonly hass: HomeAssistant;
-  setConfig(config: any): void;
+  setConfig(config: Config): void;
   getCardSize(): number;
   getGridOptions?(): LovelaceGridOptions;
 }

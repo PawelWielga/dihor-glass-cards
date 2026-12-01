@@ -2,8 +2,10 @@ import { html, nothing, css, unsafeCSS } from 'lit';
 import { state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { isUnavailable } from '../../shared/entity-utils';
+import { callEntityService } from '../../shared/service-utils';
 import { BaseCardConfig, BaseDihorCard } from '../../shared/base-card';
 import { registerCustomCard } from '../../shared/custom-card-registry';
+import type { HassEntity, HassFormField } from '../../../types/home-assistant';
 import cardCssStr from './dihor-tv-remote-card.css';
 
 type TvRemoteButton = {
@@ -12,11 +14,6 @@ type TvRemoteButton = {
   disabled?: boolean;
   pressed?: boolean;
   action: () => void;
-};
-
-type EntityState = {
-  state: string;
-  attributes: Record<string, any>;
 };
 
 type AppIcon =
@@ -198,7 +195,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
           },
         },
       ],
-      computeLabel: (schema: any) => {
+      computeLabel: (schema: HassFormField) => {
         switch (schema.name) {
           case 'entity':
             return 'TV Entity';
@@ -215,7 +212,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
         }
         return undefined;
       },
-      computeHelper: (schema: any) => {
+      computeHelper: (schema: HassFormField) => {
         switch (schema.name) {
           case 'entity':
             return 'Media player entity to control';
@@ -317,7 +314,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
     };
   }
 
-  private getButtons(state: EntityState, unavailable: boolean, off: boolean, muted: boolean): TvRemoteButton[] {
+  private getButtons(state: HassEntity, unavailable: boolean, off: boolean, muted: boolean): TvRemoteButton[] {
     const controlsDisabled = unavailable || off;
     const buttons: TvRemoteButton[] = [
       {
@@ -377,7 +374,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
   }
 
   // Home Assistant MediaPlayerEntityFeature flags.
-  private supportsService(state: EntityState, service: string) {
+  private supportsService(state: HassEntity, service: string) {
     const flags: Record<string, number> = {
       volume_mute: 8, media_previous_track: 16, media_next_track: 32,
       turn_on: 128, turn_off: 256, volume_down: 1024, volume_up: 1024,
@@ -393,15 +390,14 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
     const current = this.hass.states[entity];
     if (!current || isUnavailable(current.state) || !this.supportsService(current, service)) return;
     this.serviceError = undefined;
-    try {
-      await this.hass.callService('media_player', service, { entity_id: entity, ...serviceData });
-    } catch (error) {
-      console.warn('[dihor-tv-remote-card] Media player action failed', error);
+    const result = await callEntityService(this.hass, entity, 'media_player', service, serviceData);
+    if (!result.ok && result.reason === 'failed') {
+      console.warn('[dihor-tv-remote-card] Media player action failed', result.error);
       if (this.isConnected && this._config.entity === entity) this.serviceError = 'TV command failed';
     }
   }
 
-  private getAppName(state: EntityState) {
+  private getAppName(state: HassEntity) {
     const appName =
       state.attributes.app_name || state.attributes.source || state.attributes.media_title;
 

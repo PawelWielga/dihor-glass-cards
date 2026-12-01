@@ -4,6 +4,7 @@ import { keyed } from 'lit/directives/keyed.js';
 import { batteryPercentage, chargingState as normalizeChargingState } from '../../shared/entity-utils';
 import { BaseCardConfig, BaseDihorCard } from '../../shared/base-card';
 import { registerCustomCard } from '../../shared/custom-card-registry';
+import type { HassEntity, HassFormField, HassActionConfig } from '../../../types/home-assistant';
 import { CardActionHandler, type CardAction } from '../../shared/action-handler';
 import cardCssStr from './dihor-person-card.css';
 
@@ -23,15 +24,10 @@ export interface PersonCardConfig extends BaseCardConfig {
   show_phone?: boolean;
   show_battery?: boolean;
   show_last_changed?: boolean;
-  tap_action?: DihorActionConfig;
-  hold_action?: DihorActionConfig;
-  double_tap_action?: DihorActionConfig;
+  tap_action?: HassActionConfig;
+  hold_action?: HassActionConfig;
+  double_tap_action?: HassActionConfig;
 }
-
-type DihorActionConfig = {
-  action?: string;
-  [key: string]: unknown;
-};
 
 export class PersonCard extends BaseDihorCard<PersonCardConfig> {
   private readonly actions = new CardActionHandler({
@@ -215,7 +211,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
           ],
         },
       ],
-      computeLabel: (schema: any) => {
+      computeLabel: (schema: HassFormField) => {
         switch (schema.name) {
           case 'entity':
             return 'Person Entity';
@@ -256,7 +252,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
         }
         return undefined;
       },
-      computeHelper: (schema: any) => {
+      computeHelper: (schema: HassFormField) => {
         switch (schema.name) {
           case 'entity':
             return 'Select the person entity to display';
@@ -373,9 +369,9 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
     const showBattery = this._config.show_battery ?? true;
     const showLastChanged = this._config.show_last_changed ?? false;
     const icon =
-      this._config.icon || (state.attributes.icon as string | undefined) || 'mdi:account';
+      this._config.icon || state.attributes.icon || 'mdi:account';
     const phoneEntityId =
-      this._config.phone_entity || (state.attributes.source as string | undefined);
+      this._config.phone_entity || state.attributes.source;
     const phoneState = phoneEntityId ? this.hass.states[phoneEntityId] : undefined;
     const phoneName = this.getPhoneName(phoneEntityId, phoneState);
     const phonePlatform = this.getPhonePlatform(phoneState, phoneEntityId);
@@ -401,6 +397,8 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
         @pointerup=${this.actions.pointerUp}
         @pointerleave=${this.actions.cancelPointer}
         @pointercancel=${this.actions.cancelPointer}
+        @lostpointercapture=${this.actions.cancelPointer}
+        @blur=${this.actions.reset}
         @click=${this.actions.click}
         @dblclick=${this.actions.doubleClick}
         @contextmenu=${this.actions.contextMenu}
@@ -486,7 +484,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
 
   private getPhoneName(
     phoneEntityId: string | undefined,
-    phoneState: { state: string; attributes: Record<string, any> } | undefined
+    phoneState: HassEntity | undefined
   ) {
     if (this._config.phone_name) return this._config.phone_name;
     if (!phoneEntityId) return undefined;
@@ -514,7 +512,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
   }
 
   private getPhonePlatform(
-    phoneState: { state: string; attributes: Record<string, any> } | undefined,
+    phoneState: HassEntity | undefined,
     phoneEntityId?: string
   ) {
     const configured = this._config.phone_platform?.toLowerCase();
@@ -594,8 +592,8 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
   }
 
   private getBatteryText(
-    personState: { state: string; attributes: Record<string, any> },
-    phoneState: { state: string; attributes: Record<string, any> } | undefined
+    personState: HassEntity,
+    phoneState: HassEntity | undefined
   ) {
     const batteryEntity = this._config.battery_entity
       ? this.hass.states[this._config.battery_entity]
@@ -618,8 +616,8 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
   }
 
   private isBatteryCharging(
-    batteryState: { state: string; attributes: Record<string, any> } | undefined,
-    phoneState: { state: string; attributes: Record<string, any> } | undefined
+    batteryState: HassEntity | undefined,
+    phoneState: HassEntity | undefined
   ) {
     const chargingEntity = this._config.battery_charging_entity
       ? this.hass.states[this._config.battery_charging_entity]

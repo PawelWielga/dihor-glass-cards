@@ -73,6 +73,7 @@ export class CardActionHandler {
 
   click = (event: MouseEvent) => {
     if (!this.options.enabled()) return;
+    if (event.detail !== 0 && 'isPrimary' in event && !(event as PointerEvent).isPrimary) return;
     // detail === 0 is keyboard/assistive-technology activation, not a held pointer.
     if (event.detail === 0) {
       this.emit('tap');
