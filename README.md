@@ -40,9 +40,9 @@ EN: A compact TV remote for a `media_player` entity with the current app icon.
 
 ## Migracja po usunięciu zegara / Clock removal migration
 
-PL: Karta `custom:dihor-clock-card` została wycofana. Przed aktualizacją do wydania, które ją usuwa, usuń jej konfiguracje ze swoich dashboardów lub zastąp je wbudowanym zegarem Home Assistant, jeśli jest dostępny w Twojej wersji. Pozostałe karty nie wymagają migracji z tego powodu.
+PL: Karta `custom:dihor-clock-card` została wycofana. Przed aktualizacją do wersji 4.6.1 usuń jej konfiguracje ze swoich dashboardów lub zastąp je wbudowanym zegarem Home Assistant, jeśli jest dostępny w Twojej wersji. Pozostałe karty nie wymagają migracji z tego powodu.
 
-EN: The `custom:dihor-clock-card` card has been discontinued. Before upgrading to the release that removes it, remove its configurations from your dashboards or replace them with the built-in Home Assistant clock if available in your version. The other cards do not require migration because of this change.
+EN: The `custom:dihor-clock-card` card has been discontinued. Before upgrading to version 4.6.1, remove its configurations from your dashboards or replace them with the built-in Home Assistant clock if available in your version. The other cards do not require migration because of this change.
 
 ## Instalacja przez HACS / HACS Installation
 
