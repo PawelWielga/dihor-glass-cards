@@ -172,3 +172,9 @@ EN: Playwright emulates desktop/Android Chromium and touch WebKit; it does not r
 PL: Raporty nieudanych testów Playwright i zakończone wykonania GitHub Actions zachowujemy przez 30 dni. Cleanup nie usuwa tagów ani assetów GitHub Release. Przed usuwaniem zbiera pełną listę identyfikatorów, aby nie pomijać kolejnych stron API.
 
 EN: Failed Playwright reports and completed GitHub Actions runs are retained for 30 days. Cleanup does not delete release tags or assets. It collects all IDs before deleting to avoid skipping paginated API results.
+
+## Licencje runtime / Runtime licenses
+
+PL: Build dołącza do pojedynczego pliku JS pełną licencję MIT projektu i teksty licencji z zainstalowanych pakietów runtime Lit oraz tslib. Identyczne teksty są łączone, a nazwy i wersje pakietów zachowane. Walidacja wydania wymaga obecności tych informacji. Narzędzia deweloperskie nie są dołączane do runtime.
+
+EN: The build embeds the full project MIT license and installed Lit and tslib runtime license notices in the single JS asset. Identical texts are grouped while retaining package names and versions. Release validation requires these notices. Development tools are not bundled into the runtime.

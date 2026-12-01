@@ -21,6 +21,12 @@ assert.equal(path.basename(manifest.filename), manifest.filename, 'Use a basenam
 const dist = read('dist/' + manifest.filename);
 const preview = read('docs/' + manifest.filename);
 assert.ok(dist.length > 0, 'Runtime bundle is empty');
+const runtime = dist.toString('utf8');
+assert.ok(runtime.startsWith('/*! @license'), 'Bundle must include full runtime license notices');
+assert.ok(runtime.includes('Third-party runtime notices'), 'Bundle must include third-party attribution');
+for (const name of ['lit', 'lit-html', 'lit-element', '@lit/reactive-element', '@lit-labs/ssr-dom-shim', 'tslib']) {
+  assert.ok(runtime.includes(name + '@'), 'Missing runtime license notice: ' + name);
+}
 assert.ok(dist.equals(preview), 'Runtime and preview bundle differ');
 assert.ok(!dist.toString('utf8').includes('dihor-clock-card'), 'Removed clock is still bundled');
 console.log('Release validation passed:', pkg.version, crypto.createHash('sha256').update(dist).digest('hex'));
