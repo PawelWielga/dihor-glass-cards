@@ -1,3 +1,10 @@
+## [4.6.1](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.6.0...v4.6.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* stabilize mobile cards and remove Clock Card ([1f1af2b](https://github.com/PawelWielga/dihor-glass-cards/commit/1f1af2be99b7371fd4a471534ea6509fb860ff13)), closes [#70](https://github.com/PawelWielga/dihor-glass-cards/issues/70) [#76](https://github.com/PawelWielga/dihor-glass-cards/issues/76)
+
 # [4.6.0](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.5.0...v4.6.0) (2026-05-26)
 
 
