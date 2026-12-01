@@ -23,5 +23,7 @@ jobs:
         run: |
           set -euo pipefail
           cutoff="$(date -u -d '30 days ago' '+%Y-%m-%dT%H:%M:%SZ')"
-          gh api --paginate "/repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" --jq ".artifacts[]? | select(.created_at < \"${cutoff}\") | .id" | while read -r id; do [ -z "${id}" ] || gh api -X DELETE "/repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}"; done
-          gh api --paginate "/repos/${GITHUB_REPOSITORY}/actions/runs?status=completed&per_page=100" --jq ".workflow_runs[]? | select(.created_at < \"${cutoff}\") | .id" | while read -r id; do [ -z "${id}" ] || gh api -X DELETE "/repos/${GITHUB_REPOSITORY}/actions/runs/${id}"; done
+          artifacts="$(gh api --paginate "/repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" --jq ".artifacts[]? | select(.created_at < \"${cutoff}\") | .id")"
+          runs="$(gh api --paginate "/repos/${GITHUB_REPOSITORY}/actions/runs?status=completed&per_page=100" --jq ".workflow_runs[]? | select(.created_at < \"${cutoff}\") | .id")"
+          while read -r id; do [ -z "${id}" ] || gh api -X DELETE "/repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}"; done <<< "$artifacts"
+          while read -r id; do [ -z "${id}" ] || gh api -X DELETE "/repos/${GITHUB_REPOSITORY}/actions/runs/${id}"; done <<< "$runs"

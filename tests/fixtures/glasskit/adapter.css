@@ -1,0 +1,29 @@
+/* Dihor-only adaptation for this experiment. Keep Lovelace geometry and native actions. */
+:host, :host([data-spike-theme="light"]) {
+  --gl-color-primary: var(--dihor-toggle-active-color);
+  --gl-color-primary-dark: var(--dihor-toggle-active-color);
+  --gl-color-on-primary: var(--text-primary-color, #fff);
+  --gl-font-family: var(--primary-font-family, system-ui, sans-serif);
+  --gl-btn-height: 100%;
+  --gl-btn-radius: 999px;
+  --gl-btn-padding-x: 14px;
+  --gl-focus-ring: var(--dihor-focus-ring);
+  --gl-transition: background-color var(--dihor-transition-duration) ease,
+    border-color var(--dihor-transition-duration) ease, transform var(--dihor-transition-duration) ease;
+}
+@supports not (background: color-mix(in srgb, white, black)) {
+  :host, :host([data-spike-theme="light"]) {
+    --gl-color-primary-mid: var(--gl-color-primary);
+    --gl-border-warm: var(--gl-color-primary);
+    --gl-shadow-btn-primary: 0 8px 20px var(--dihor-toggle-active-glow);
+  }
+}
+.glass-button { min-width: 44px; min-height: 44px; touch-action: manipulation; }
+.glass-button:focus-visible { outline-offset: -3px; }
+.glass-button.pressed .glass-icon, .glass-button.pressed .glass-label-inside { color: currentColor; }
+.glass-button:not(.pressed) .glass-icon, .glass-button:not(.pressed) .glass-label-inside { color: currentColor; }
+.glass-button:disabled { transform: none; }
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .glass-button:not(.pressed):hover, .glass-button.pressed:hover,
+  .glass-button:not(.pressed):active, .glass-button.pressed:active { transform: none; }
+}

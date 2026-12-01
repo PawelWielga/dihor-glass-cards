@@ -43,6 +43,10 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
   @state() private failedAvatar?: string;
   private avatarKey?: string;
   private retryAvatar = () => { this.failedAvatar = undefined; };
+  private onVisibilityChange = () => {
+    if (document.visibilityState === 'visible') this.retryAvatar();
+    else this.actions.reset();
+  };
 
   static get styles() {
     return [
@@ -56,6 +60,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
   setConfig(config: PersonCardConfig) {
     PersonCard.validateConfig(config);
     this.actions.reset();
+    if (this._config?.entity !== config.entity || this._config?.show_entity_picture === false) this.retryAvatar();
     super.setConfig(config);
   }
 
@@ -303,11 +308,13 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
     super.connectedCallback();
     this.retryAvatar();
     window.addEventListener('online', this.retryAvatar);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     window.removeEventListener('online', this.retryAvatar);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.actions.reset();
   }
 
@@ -337,6 +344,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
   }
 
   protected willUpdate() {
+    if (!this.hass?.states[this._config?.entity]) this.actions.reset();
     const picture = this.hass?.states[this._config?.entity]?.attributes?.entity_picture;
     const key = typeof picture === 'string' && picture ? `${this._config.entity}:${picture}` : undefined;
     if (this.avatarKey !== key) {
@@ -384,14 +392,19 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
       showLastChanged && state.last_changed
         ? this.formatLastChanged(state.last_changed)
         : undefined;
-    const ariaLabel = showState ? `${name}, ${location}` : name;
+    const config = this.buildActionConfig();
+    const interactive = [config.tap_action, config.hold_action, config.double_tap_action]
+      .some(action => Boolean(action.action && action.action !== 'none'));
+    const ariaLabel = [name, showState ? location : undefined, showPhone ? phoneName : undefined,
+      showBattery && batteryText ? `${batteryText.label}, ${batteryText.chargingLabel}` : undefined]
+      .filter(Boolean).join(', ');
 
     return html`
       <ha-card
-        class="glass-card person-card ${statusClass}"
-        tabindex="0"
-        role="button"
-        aria-label=${ariaLabel}
+        class="glass-card person-card ${statusClass} ${interactive ? 'is-interactive' : ''}"
+        tabindex=${interactive ? '0' : nothing}
+        role=${interactive ? 'button' : nothing}
+        aria-label=${interactive ? ariaLabel : nothing}
         @pointerdown=${this.actions.pointerDown}
         @pointermove=${this.actions.pointerMove}
         @pointerup=${this.actions.pointerUp}
@@ -424,9 +437,11 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
               ${showPhone && phoneName
                 ? html`<div class="person-phone">
                     ${this.renderPhoneIcon(phoneIcon)}
-                    <span>${phoneName}</span>
+                    <span class="person-phone-name" title=${phoneName}>${phoneName}</span>
                     ${phoneBatteryText
                       ? html`<span
+                          title=${phoneBatteryText.chargingLabel}
+                          aria-label=${`${phoneBatteryText.label}, ${phoneBatteryText.chargingLabel}`}
                           class="person-phone-battery ${phoneBatteryText.isCharging
                             ? 'is-charging'
                             : ''}"
@@ -447,7 +462,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
             ${showBattery && batteryText && !phoneBatteryText
               ? html`<div class="person-device-column">
                   <div class="person-device-row">
-                    <div class="person-battery ${batteryText.isCharging ? 'is-charging' : ''}">
+                    <div class="person-battery ${batteryText.isCharging ? 'is-charging' : ''}" title=${batteryText.chargingLabel} aria-label=${`${batteryText.label}, ${batteryText.chargingLabel}`}>
                       <ha-icon
                         icon="${this.getBatteryIcon(batteryText.value, batteryText.isCharging)}"
                       ></ha-icon>
@@ -607,12 +622,13 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
     ];
     const value = candidates.map(batteryPercentage).find((candidate) => candidate !== undefined);
     const isCharging = this.isBatteryCharging(batteryEntity, phoneState);
+    const chargingLabel = isCharging === undefined ? 'Charging status unknown' : isCharging ? 'Charging' : 'Not charging';
     if (value === undefined) {
-      return candidates.some((candidate) => candidate !== undefined && candidate !== null)
-        ? { value: undefined, label: '—', isCharging }
+      return this._config.battery_entity || this._config.battery_charging_entity || candidates.some((candidate) => candidate !== undefined && candidate !== null)
+        ? { value: undefined, label: '—', isCharging, chargingLabel }
         : undefined;
     }
-    return { value, label: `${Math.round(value)}%`, isCharging };
+    return { value, label: `${Math.round(value)}%`, isCharging, chargingLabel };
   }
 
   private isBatteryCharging(
@@ -632,10 +648,10 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
         entity?.attributes?.battery_state
       );
     }
-    return values.map(normalizeChargingState).find((candidate) => candidate !== undefined) ?? false;
+    return values.map(normalizeChargingState).find((candidate) => candidate !== undefined);
   }
 
-  private getBatteryIcon(value: number | undefined, isCharging: boolean) {
+  private getBatteryIcon(value: number | undefined, isCharging: boolean | undefined) {
     if (isCharging) {
       if (value === undefined) return 'mdi:battery-charging';
       if (value <= 10) return 'mdi:battery-charging-10';

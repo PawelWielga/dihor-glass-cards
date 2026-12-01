@@ -1,6 +1,5 @@
 .person-card {
-  cursor: pointer;
-  outline: none;
+  cursor: default;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   user-select: none;
@@ -8,9 +7,11 @@
   -webkit-touch-callout: none;
 }
 
+.person-card.is-interactive { cursor: pointer; }
+
 .person-card:focus-visible {
   outline: 2px solid var(--dihor-focus-ring);
-  outline-offset: 3px;
+  outline-offset: -3px;
 }
 
 .person-card-content {
@@ -24,6 +25,7 @@
   min-width: 0;
   min-height: 0;
   box-sizing: border-box;
+  overflow-y: auto;
 }
 
 .person-avatar-column,
@@ -159,6 +161,11 @@
 
 .person-phone {
   justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.person-phone-name {
+  flex: 0 1 auto;
 }
 
 .person-phone-battery {
@@ -195,7 +202,7 @@
   fill: currentColor;
 }
 
-.person-phone span,
+.person-phone-name,
 .person-phone-battery span,
 .person-battery span {
   min-width: 0;
@@ -230,6 +237,7 @@
     }
     .person-name { font-size: 1.1rem; }
     .person-phone { gap: 3px; }
+    .person-phone-name { white-space: normal; overflow-wrap: anywhere; }
     .person-device-row { max-width: 100%; }
   }
 }
@@ -246,6 +254,7 @@
     }
     .person-name { font-size: 1.1rem; }
     .person-phone { gap: 3px; }
+    .person-phone-name { white-space: normal; overflow-wrap: anywhere; }
     .person-device-row { max-width: 100%; }
   }
 }

@@ -10,6 +10,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: stretch;
+  overflow-y: auto;
   gap: var(--dihor-content-gap);
   padding: var(--dihor-card-padding);
 }
@@ -148,11 +149,12 @@
 
 .tv-remote-button:focus-visible {
   outline: 2px solid var(--dihor-focus-ring);
-  outline-offset: 3px;
+  outline-offset: -3px;
 }
 
 .tv-remote-button.is-pressed {
-  color: var(--text-primary-color, #ffffff);  background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06)), var(--dihor-toggle-active-color);
+  color: var(--text-primary-color, #ffffff);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06)), var(--dihor-toggle-active-color);
   border-color: var(--dihor-toggle-active-color);
 }
 
@@ -230,6 +232,10 @@
       grid-template-columns: 44px minmax(0, 1fr);
       gap: 8px;
     }
+    .tv-remote-app-name, .tv-remote-tv-name {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
     .tv-remote-app-icon {
       width: 44px;
       height: 44px;
@@ -272,6 +278,10 @@
     .tv-remote-app {
       grid-template-columns: 44px minmax(0, 1fr);
       gap: 8px;
+    }
+    .tv-remote-app-name, .tv-remote-tv-name {
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
     .tv-remote-app-icon {
       width: 44px;

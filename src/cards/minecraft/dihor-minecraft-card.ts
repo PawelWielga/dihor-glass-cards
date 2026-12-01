@@ -22,9 +22,7 @@ export class MinecraftCard extends BaseDihorCard<MinecraftCardConfig> {
   }
 
   setConfig(config: MinecraftCardConfig) {
-    if (!config.entity_prefix) {
-      throw new Error('entity_prefix is required');
-    }
+    MinecraftCard.validateConfig(config);
     if (
       config.entity_prefix.startsWith('sensor.') ||
       config.entity_prefix.startsWith('binary_sensor.')
@@ -91,7 +89,7 @@ export class MinecraftCard extends BaseDihorCard<MinecraftCardConfig> {
   }
 
   private static validateConfig(config: MinecraftCardConfig) {
-    if (!config.entity_prefix || typeof config.entity_prefix !== 'string') {
+    if (typeof config.entity_prefix !== 'string' || !config.entity_prefix.trim()) {
       throw new Error('entity_prefix is required');
     }
   }
@@ -127,15 +125,15 @@ export class MinecraftCard extends BaseDihorCard<MinecraftCardConfig> {
         <div class="glass-shine"></div>
         <div class="dihor-card-header">
           <div class="dihor-card-title">
-            <ha-icon class="dihor-icon" icon="mdi:minecraft"></ha-icon> ${title}
+            <ha-icon class="dihor-icon" icon="mdi:minecraft"></ha-icon><span class="dihor-title-text">${title}</span>
           </div>
-          <div class="dihor-badge ${statusClass}">${statusText}</div>
+          <div class="dihor-badge ${statusClass}" role="status">${statusText}</div>
         </div>
 
         <div class="dihor-card-content">
           <div class="server-info-row">
             <span class="info-label">MOTD</span>
-            <span class="info-value">${worldMessage}</span>
+            <span class="info-value" title=${worldMessage}>${worldMessage}</span>
           </div>
 
           <div class="server-stats-grid">

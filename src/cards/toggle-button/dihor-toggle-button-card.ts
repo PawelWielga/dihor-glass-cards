@@ -186,9 +186,23 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
     };
   }
 
+  private onVisibilityChange = () => {
+    if (document.visibilityState === 'hidden') this.actions.reset();
+  };
+
+  connectedCallback() {
+    super.connectedCallback();
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+  }
+
   disconnectedCallback() {
-    super.disconnectedCallback();
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.actions.reset();
+    super.disconnectedCallback();
+  }
+
+  protected willUpdate() {
+    if (!this.canAct()) this.actions.reset();
   }
 
   private buildActionConfig() {
@@ -246,13 +260,12 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
 
     return html`
       <div class="button-card-root">
-        <div class="glass-button-wrapper">
+        <div class="glass-button-wrapper" style=${styleMap(customStyle)}>
           <button
             type="button"
             class="glass-button ${isOn ? 'pressed' : ''} ${unavailable
               ? 'unavailable'
               : ''} ${showLabelUnder ? 'has-label-under' : 'has-inline-label'}"
-            style=${styleMap(customStyle)}
             @pointerdown=${this.actions.pointerDown}
             @pointermove=${this.actions.pointerMove}
             @pointerup=${this.actions.pointerUp}

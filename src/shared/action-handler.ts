@@ -23,12 +23,20 @@ export class CardActionHandler {
   reset = () => {
     window.clearTimeout(this.tapTimer);
     this.tapTimer = undefined;
+    // A configuration/lifecycle change must not turn an in-flight pointer into a tap.
+    this.suppressClick = this.suppressClick || this.pointer !== undefined;
     this.pointer = undefined;
-    this.suppressClick = false;
   };
 
   pointerDown = (event: PointerEvent) => {
-    if (!event.isPrimary || event.button !== 0 || !this.options.enabled()) return;
+    if (!event.isPrimary) {
+      if (this.pointer && event.pointerType === 'touch') {
+        this.pointer = undefined;
+        this.suppressClick = true;
+      }
+      return;
+    }
+    if (event.button !== 0 || !this.options.enabled()) return;
     this.suppressClick = false;
     this.pointer = {
       id: event.pointerId,
@@ -80,19 +88,16 @@ export class CardActionHandler {
 
   click = (event: MouseEvent) => {
     if (!this.options.enabled()) return;
-    // Native click events are not guaranteed to preserve pointerdown's isPrimary flag.
-    // detail === 0 is keyboard/assistive-technology activation, not a held pointer.
-    if (event.detail === 0) {
-      this.emit('tap');
-      return;
-    }
-    if (this.suppressClick) {
+    // Keyboard/assistive activation has no pointer type. Some touch engines
+    // can report detail === 0 even for a pointer-generated click.
+    const fromPointer = event.detail !== 0 || ('pointerType' in event && Boolean(event.pointerType));
+    if (this.suppressClick && fromPointer) {
       event.preventDefault();
       event.stopPropagation();
       this.suppressClick = false;
       return;
     }
-    if (!this.options.configured('double_tap')) {
+    if (!fromPointer || !this.options.configured('double_tap')) {
       this.emit('tap');
       return;
     }

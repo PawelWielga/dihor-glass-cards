@@ -166,3 +166,60 @@ Use Conventional Commits:
 PL: Playwright emuluje Chromium desktop/Android i WebKit touch. Nie zastępuje testu na fizycznym Android WebView oraz iOS WKWebView. Przed wydaniem sprawdź: OFF → ON → OFF, aktualizację z automatyzacji, przytrzymanie i scroll, wyciszenie TV, brak sieci i powrót aplikacji z tła, orientację i jasny/ciemny motyw oraz instalację HACS i rollback. Karta TV w wąskich kolumnach domyślnie zajmuje 3 wiersze Sections; istniejące konfiguracje z 2 wierszami nadal są akceptowane.
 
 EN: Playwright emulates desktop/Android Chromium and touch WebKit; it does not replace physical Android WebView and iOS WKWebView tests. Before release, check OFF → ON → OFF, automation-driven state updates, hold and scroll, TV mute, offline/reconnection and foreground/background, orientation and light/dark theme, and HACS installation/rollback. The TV card defaults to 3 Sections rows for narrow layouts; existing 2-row configurations are still accepted.
+
+## Retencja CI / CI retention
+
+PL: Raporty nieudanych testów Playwright i zakończone wykonania GitHub Actions zachowujemy przez 30 dni. Cleanup nie usuwa tagów ani assetów GitHub Release. Przed usuwaniem zbiera pełną listę identyfikatorów, aby nie pomijać kolejnych stron API.
+
+EN: Failed Playwright reports and completed GitHub Actions runs are retained for 30 days. Cleanup does not delete release tags or assets. It collects all IDs before deleting to avoid skipping paginated API results.
+
+## Licencje runtime / Runtime licenses
+
+PL: Build dołącza do pojedynczego pliku JS pełną licencję MIT projektu i teksty licencji z pakietów runtime faktycznie zawartych w bundle. Identyczne teksty są łączone, a nazwy i wersje pakietów zachowane. Walidacja wydania wymaga obecności tych informacji. Narzędzia deweloperskie nie są dołączane do runtime.
+
+EN: The build embeds the full project MIT license and license notices from packages actually included in the runtime in the single JS asset. Identical texts are grouped while retaining package names and versions. Release validation requires these notices. Development tools are not bundled into the runtime.
+
+## Weryfikacja układu / Layout verification
+
+PL: Testy Playwright obejmują szerokość samej karty 180/240/320/480 px, długie nazwy bez spacji i powiększoną czcionkę. Dodatkowo sprawdzają obsługę klawiaturą, konfigurację wyłączającą wszystkie akcje Person i ponowne pobranie avatara po odzyskaniu połączenia. W Sections przy małej wysokości można przewijać zawartość karty TV, Person i wąskiego Minecraft; preferuj zwiększenie liczby wierszy, jeżeli treść jest przycięta. Wciąż trzeba sprawdzić te konfiguracje w prawdziwych Sections/Masonry Home Assistant.
+
+EN: Playwright covers card widths of 180/240/320/480 px, long unbroken labels and enlarged text. It also checks keyboard controls, disabling all Person actions, and recovering the avatar after reconnect. TV, Person and narrow Minecraft cards can scroll their contents when Sections height is constrained; increase the row count if content is clipped. These configurations still require verification in real Home Assistant Sections/Masonry layouts.
+
+## Ręczna walidacja i publikacja / Manual validation and publishing
+
+PL: Ręczne uruchomienie workflow `CI` domyślnie wykonuje tylko walidację, bez Semantic Release. Aby świadomie opublikować oczekujące wydanie, uruchom CI na `main` i zaznacz `publish`. Publikacja nastąpi tylko po zielonych testach i HACS oraz potwierdzeniu, że sprawdzony SHA nadal jest aktualnym `main`. Automatyczne publikowanie po push do `main` pozostaje bez zmian. Aby odtworzyć podgląd bez nowego wydania, uruchom `Deploy release preview` na `main` i podaj istniejący stabilny tag; workflow porówna bundle z assetem GitHub Release. Nie wpisuj starszego tagu, chyba że świadomie chcesz przywrócić starszy podgląd.
+
+EN: Manually running the `CI` workflow defaults to validation only, without Semantic Release. To intentionally publish a pending release, run CI on `main` and enable `publish`. Publishing requires passing tests and HACS checks and confirmation that the validated SHA is still the current `main`. Automatic publishing on pushes to `main` is unchanged. To redeploy the preview without a new release, run `Deploy release preview` on `main` with an existing stable tag; the workflow compares the bundle with the GitHub Release asset. Only select an older tag if you intentionally want to restore the older preview.
+
+## Aktualizacje narzędzi CI / CI dependency updates
+
+PL: Dependabot sprawdza aktualizacje GitHub Actions raz w miesiącu, maksymalnie trzy otwarte PR. Aktualizacje wymagają review i zielonego CI. Oficjalny walidator `hacs/action@main` pozostaje zgodny z upstream; sprawdza opublikowane wydanie, a lokalny `check-release` weryfikuje budowany commit. Nie ignorujemy kontroli HACS ani nie przypisujemy sztucznej minimalnej wersji HA.
+
+EN: Dependabot checks GitHub Actions updates monthly, with at most three open PRs. Updates require review and green CI. The official `hacs/action@main` follows upstream and validates the published release; local `check-release` verifies the commit being built. No HACS checks are ignored and no untested minimum HA version is declared.
+
+
+## Test fizyczny przed wydaniem / Physical-device testing before release
+
+PL: Po zielonym buildzie CI pobierz artefakt `dihor-test-bundle-<sha>` z podsumowania Actions. ZIP zawiera pojedynczy JS, SHA256SUMS, commit.txt i wersję metadanych. To build testowy, nie GitHub Release ani aktualizacja HACS. Najbezpieczniej użyć odrębnej instancji HA, testowego dashboardu i kopii konfiguracji. Zweryfikuj SHA-256, umieść JS w katalogu `www/dihor-test/`, dodaj resource typu module `/local/dihor-test/dihor-glass-cards.js?v=<sha>` i upewnij się, że oficjalny resource nie jest ładowany w tej instancji podczas testu (obie wersje rejestrują te same custom elements). Odśwież frontend. Sprawdź cztery karty, stan zewnętrzny, gesty, widoczność, motywy, orientację i układ; wynik zapisz w #66 z wersją HA, HACS, systemu i SHA. Po teście usuń resource testowy i przywróć oficjalny resource; nie nadpisuj pliku zarządzanego przez HACS. Instalację, aktualizację i rollback HACS testuj osobno na wydanych wersjach.
+
+EN: After the CI build passes, download the `dihor-test-bundle-<sha>` artifact from Actions. The ZIP includes the JS, SHA256SUMS, commit.txt and version metadata. This is a test build, not a GitHub Release or HACS update. Prefer an isolated HA instance, a test dashboard and a configuration backup. Verify SHA-256, put the JS in `www/dihor-test/`, add a module resource `/local/dihor-test/dihor-glass-cards.js?v=<sha>` and make sure the official resource is not loaded in that instance during testing (both versions register the same custom elements). Reload the frontend. Test all four cards, external state, gestures, visibility, themes, orientation and layout; record results in #66 with HA, HACS, OS versions and SHA. Remove the test resource and restore the official resource afterwards; do not overwrite the HACS-managed file. Test HACS installation, upgrade and rollback separately using published releases.
+
+### Protokół akceptacji / Acceptance record
+
+PL: `commit.txt` identyfikuje faktycznie zbudowane drzewo (w PR zwykle syntetyczny merge GitHuba), `source-commit.txt` wskazuje commit gałęzi źródłowej, a `base-commit.txt` podstawę PR (pusty poza PR). Metadane wersji pozostają wersją package.json, a nie deklaracją opublikowanego wydania. Weryfikuj archiwum z konkretnego zielonego przebiegu, nie samą nazwę wersji.
+
+EN: `commit.txt` identifies the checked-out tree (usually GitHub's synthetic merge in a PR), `source-commit.txt` identifies the source branch commit, and `base-commit.txt` identifies the PR base (empty outside PRs). Version metadata reflects package.json, not a published release. Use the artifact from a specific passing run rather than relying on the version label.
+
+Report results in #66 using the following table. Do not mark a row as passed based on emulation alone. Record N/A if a test is not applicable, with a reason.
+
+| Check / Kontrola | Desktop HA | Android app | iPhone app / Safari |
+| --- | --- | --- | --- |
+| Toggle ON/OFF, external change, hold/double tap | | | |
+| Person avatar, battery, changing tracker, reconnect | | | |
+| Minecraft Online/Offline/Unknown | | | |
+| TV power/mute, icon fallback, service failure | | | |
+| Light/dark, reduced motion, focus where applicable | | | |
+| Sections/Masonry, narrow cards, landscape | | | |
+| Local/remote HA connection and return from background | | | |
+
+Record HA version, HACS version, OS/browser/app version, source/checkout SHA, and observations. Separately record HACS install/upgrade/rollback and manual CI/Pages workflow results. Keep actual device checks open until performed.

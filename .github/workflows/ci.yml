@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a release after all checks pass (main only)
+        type: boolean
+        default: false
+        required: false
 
 permissions:
   contents: read
@@ -33,6 +39,26 @@ jobs:
       - run: npm run check-release
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
+      - name: Stage validated test bundle
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+        run: |
+          stage="$RUNNER_TEMP/dihor-test-bundle"
+          mkdir -p "$stage"
+          cp dist/dihor-glass-cards.js "$stage/"
+          cp docs/version.json "$stage/"
+          git rev-parse HEAD > "$stage/commit.txt"
+          printf '%s\n' "$SOURCE_SHA" > "$stage/source-commit.txt"
+          printf '%s\n' "$BASE_SHA" > "$stage/base-commit.txt"
+          (cd "$stage" && sha256sum dihor-glass-cards.js > SHA256SUMS && sha256sum -c SHA256SUMS)
+      - name: Upload test bundle (not a release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: dihor-test-bundle-${{ github.sha }}
+          path: ${{ runner.temp }}/dihor-test-bundle/
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload browser test report
         if: failure()
         uses: actions/upload-artifact@v4
@@ -46,6 +72,8 @@ jobs:
   validate-hacs:
     runs-on: ubuntu-latest
     steps:
+      # Follow the official HACS validator, which uses the upstream :main image.
+      # Its release checks target the published release; build/check-release validates this SHA.
       - name: HACS validation
         uses: hacs/action@main
         with:
@@ -53,7 +81,7 @@ jobs:
           comment: false
 
   release:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
     needs: [build, validate-hacs]
     runs-on: ubuntu-latest
     permissions:

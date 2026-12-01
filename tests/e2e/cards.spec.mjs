@@ -104,3 +104,373 @@ test('theme changes retain correct active state and register all four cards', as
   const registered = await page.evaluate(() => ['dihor-toggle-button-card','dihor-person-card','dihor-minecraft-card','dihor-tv-remote-card'].every(name => !!customElements.get(name)) && !customElements.get('dihor-clock-card'));
   expect(registered).toBe(true);
 });
+
+
+test('all four cards reject malformed required configuration', async ({ page }) => {
+  const cases = [
+    ['dihor-toggle-button-card', {}, 'entity is required'],
+    ['dihor-person-card', {}, 'Entity is required'],
+    ['dihor-tv-remote-card', {entity:'switch.test'}, 'media_player'],
+    ['dihor-minecraft-card', {entity_prefix:123}, 'entity_prefix is required'],
+    ['dihor-minecraft-card', {entity_prefix:'   '}, 'entity_prefix is required'],
+  ];
+  for (const [type, config, message] of cases) {
+    const error = await page.evaluate(({type, config}) => {
+      const element = document.createElement(type);
+      try { element.setConfig(config); return ''; }
+      catch (error) { return error.message; }
+    }, {type, config});
+    expect(error).toContain(message);
+  }
+});
+
+test('TV image fallback resets after app change and resolver recovers after offline', async ({ page }) => {
+  const tv = page.locator('dihor-tv-remote-card');
+  await page.route('**/missing-tv-icon.png', route => route.fulfill({status:404, body:''}));
+  await tv.evaluate((el, good) => el.setConfig({
+    entity:'media_player.living_room_tv',
+    app_image_urls:{ Netflix:'/missing-tv-icon.png', YouTube:good },
+    default_app_icon:'mdi:television'
+  }), svgAvatar);
+  await expect(tv.locator('.tv-remote-app-icon ha-icon')).toBeVisible();
+  await setState(page, 'media_player.living_room_tv', 'playing', {app_name:'YouTube'});
+  await expect.poll(() => tv.locator('.tv-remote-app-icon img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+
+  let calls = 0;
+  await page.route('**/api/test-icon?*', route => {
+    calls++;
+    return calls === 1 ? route.fulfill({status:503, body:'unavailable'}) :
+      route.fulfill({json:{icon_url:svgAvatar, app_name:'Test App'}});
+  });
+  await tv.evaluate(el => el.setConfig({
+    entity:'media_player.living_room_tv',
+    app_icon_source:'play_store',
+    icon_resolver_url:'/api/test-icon',
+  }));
+  const failed = page.waitForResponse(response => response.url().includes('/api/test-icon?') && response.status() === 503);
+  await setState(page, 'media_player.living_room_tv', 'playing', {app_name:'com.test.app'});
+  await failed;
+  await expect.poll(() => calls).toBe(1);
+  await expect(tv.locator('.tv-remote-app-icon ha-icon')).toBeVisible();
+  // Ensure the response has been processed before simulating reconnect.
+  await page.waitForTimeout(100);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => calls).toBe(2);
+  await expect(tv.locator('.tv-remote-app-name')).toHaveText('Test App');
+  await expect.poll(() => tv.locator('.tv-remote-app-icon img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+});
+
+test('battery state distinguishes zero, unknown charging and fully charged', async ({ page }) => {
+  const person = page.locator('dihor-person-card');
+  await person.evaluate(el => el.setConfig({
+    entity:'person.tomek', phone_entity:'device_tracker.tomek_iphone',
+    battery_entity:'sensor.tomek_iphone_battery_level',
+    battery_charging_entity:'sensor.tomek_iphone_battery_state',
+  }));
+  const battery = person.locator('.person-phone-battery');
+  await setState(page,'sensor.tomek_iphone_battery_level','0');
+  await setState(page,'sensor.tomek_iphone_battery_state','unknown');
+  await expect(battery).toContainText('0%');
+  await expect(battery).toHaveAttribute('title','Charging status unknown');
+  await setState(page,'sensor.tomek_iphone_battery_state','Charging');
+  await expect(battery).toHaveClass(/is-charging/);
+  await setState(page,'sensor.tomek_iphone_battery_level','100');
+  await setState(page,'sensor.tomek_iphone_battery_state','Full');
+  await expect(battery).toContainText('100%');
+  await expect(battery).not.toHaveClass(/is-charging/);
+  await expect(battery).toHaveAttribute('title','Not charging');
+});
+
+test('keyboard activation respects the configured toggle action', async ({page}) => {
+  const card = page.locator('dihor-toggle-button-card').nth(1);
+  const button = card.locator('button');
+  await button.focus();
+  await button.press('Enter');
+  await expect(button).toHaveAttribute('aria-pressed','true');
+  await button.press('Space');
+  await expect(button).toHaveAttribute('aria-pressed','false');
+});
+
+
+test('person avatar retries the same URL on reconnect and respects picture configuration', async ({page}) => {
+  const person = page.locator('dihor-person-card');
+  let reachable = false;
+  const avatarPath = '/test-person-avatar.svg';
+  await page.route('**/test-person-avatar.svg', route => reachable
+    ? route.fulfill({contentType:'image/svg+xml', headers:{'cache-control':'no-store'}, body:decodeURIComponent(svgAvatar.split(',')[1])})
+    : route.fulfill({status:503, headers:{'cache-control':'no-store'}, body:'offline'}));
+  await setState(page,'person.tomek','home',{entity_picture:avatarPath});
+  await expect(person.locator('.person-avatar-fallback')).toBeVisible();
+  const fallbackSize = await person.locator('.person-avatar-wrap').boundingBox();
+  reachable = true;
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => person.locator('img.person-avatar').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  const loadedSize = await person.locator('.person-avatar-wrap').boundingBox();
+  expect(loadedSize.width).toBe(fallbackSize.width);
+  expect(loadedSize.height).toBe(fallbackSize.height);
+
+  await person.evaluate(el => el.setConfig({entity:'person.tomek', show_entity_picture:false}));
+  await expect(person.locator('.person-avatar-fallback')).toBeVisible();
+  await expect(person.locator('img.person-avatar')).toHaveCount(0);
+  await person.evaluate(el => el.setConfig({entity:'person.tomek', show_entity_picture:true}));
+  await expect.poll(() => person.locator('img.person-avatar').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+});
+
+test('person without actions is not a keyboard button; diagnostic action remains available', async ({page}) => {
+  const person = page.locator('dihor-person-card');
+  await person.evaluate(el => el.setConfig({
+    entity:'person.tomek', tap_action:{action:'none'}, hold_action:{action:'none'}, double_tap_action:{action:'none'}
+  }));
+  const root = person.locator('.person-card');
+  await expect(root).not.toHaveAttribute('role','button');
+  await expect(root).not.toHaveAttribute('tabindex','0');
+  await person.evaluate(el => {
+    el.setConfig({entity:'person.tomek'});
+    el.dataset.actionCount = '0';
+    el.addEventListener('hass-action', event => {
+      if (event.detail.action === 'tap' && event.detail.config.tap_action.action === 'more-info') {
+        el.dataset.actionCount = String(Number(el.dataset.actionCount) + 1);
+      }
+    });
+  });
+  await expect(root).toHaveAttribute('role','button');
+  await root.focus();
+  await root.press('Enter');
+  await expect(person).toHaveAttribute('data-action-count','1');
+  await root.press('Space');
+  await expect(person).toHaveAttribute('data-action-count','2');
+  await expect.poll(() => root.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
+});
+
+test('all cards stay within their own width with long labels and enlarged text', async ({page}) => {
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = '20px';
+    const long = 'VeryLongDashboardDeviceNameWithoutSpaces';
+    const configs = [
+      ['dihor-toggle-button-card', {entity:'switch.kitchen_led', label:long, show_label_under:true}],
+      ['dihor-person-card', {entity:'person.tomek', name:long, phone_entity:'device_tracker.tomek_iphone', phone_name:long}],
+      ['dihor-minecraft-card', {entity_prefix:'server_minecraft', title:long}],
+      ['dihor-tv-remote-card', {entity:'media_player.living_room_tv', name:long}],
+    ];
+    const hass = document.querySelector('dihor-toggle-button-card').hass;
+    const fixture = document.createElement('section');
+    fixture.id = 'layout-fixture';
+    fixture.style.cssText = 'display:grid;gap:12px;width:180px;max-width:none;align-items:start;grid-template-columns:minmax(0,1fr)';
+    document.body.append(fixture);
+    for (const [type, config] of configs) {
+      const card = document.createElement(type);
+      card.style.height = 'auto';
+      card.setConfig(config);
+      card.hass = hass;
+      fixture.append(card);
+      await card.updateComplete;
+    }
+  });
+  for (const width of [180,240,320,480]) {
+    const fixture = page.locator('#layout-fixture');
+    await fixture.evaluate((el, width) => { el.style.width = width + 'px'; }, width);
+    await expect.poll(() => fixture.evaluate(el => [...el.children].map(card => {
+      const surface = card.shadowRoot.querySelector('ha-card, .button-card-root');
+      return Boolean(surface) && card.clientWidth > 0 && card.scrollWidth <= card.clientWidth + 2 &&
+        surface.scrollWidth <= surface.clientWidth + 2;
+    }))).toEqual([true,true,true,true]);
+    const tv = fixture.locator('dihor-tv-remote-card');
+    const buttons = tv.locator('button');
+    for (const button of await buttons.all()) {
+      const box = await button.boundingBox();
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    const label = fixture.locator('dihor-toggle-button-card .glass-label-under');
+    await expect(label).toHaveText('VeryLongDashboardDeviceNameWithoutSpaces');
+    await expect.poll(() => label.evaluate(el => el.scrollWidth <= el.clientWidth + 2)).toBe(true);
+    const battery = fixture.locator('dihor-person-card .person-phone-battery');
+    await expect(battery).toContainText('67%');
+    await expect.poll(() => battery.evaluate(el => el.scrollWidth <= el.clientWidth + 2)).toBe(true);
+  }
+});
+
+
+test('gesture dispatch is isolated across hold, double tap, cancellation and reconnection', async ({page}) => {
+  const events = await page.evaluate(async () => {
+    const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const actions = [];
+    const hass = document.querySelector('dihor-toggle-button-card').hass;
+    for (const [type, entity] of [['dihor-toggle-button-card','switch.kitchen_led'], ['dihor-person-card','person.tomek']]) {
+      const card = document.createElement(type);
+      const config = {entity, tap_action:{action:'more-info'}, hold_action:{action:'more-info'}, double_tap_action:{action:'more-info'}};
+      card.setConfig(config);
+      card.hass = hass;
+      document.body.append(card);
+      await card.updateComplete;
+      card.addEventListener('hass-action', event => actions.push([type,event.detail.action,event.detail.config.entity]));
+      const control = () => card.shadowRoot.querySelector('button, ha-card[role="button"]');
+      const pointer = (kind, stamp) => {
+        const event = new PointerEvent(kind, {bubbles:true,composed:true,pointerType:'touch',pointerId:1,isPrimary:true,button:0,clientX:10,clientY:10});
+        Object.defineProperty(event,'timeStamp',{value:stamp});
+        control().dispatchEvent(event);
+      };
+      const click = () => control().dispatchEvent(new MouseEvent('click',{bubbles:true,composed:true,detail:1}));
+      pointer('pointerdown',0);
+      pointer('pointerup',600);
+      click();
+      pointer('pointerdown',700);
+      pointer('pointerup',750);
+      click();
+      pointer('pointerdown',790);
+      pointer('pointerup',830);
+      click();
+      pointer('pointerdown',900);
+      pointer('pointercancel',940);
+      click();
+      pointer('pointerdown',1000);
+      pointer('pointerup',1040);
+      click();
+      card.remove();
+      document.body.append(card);
+      await card.updateComplete;
+      await sleep(320);
+      pointer('pointerdown',1500);
+      card.setConfig({...config});
+      await card.updateComplete;
+      pointer('pointerup',1540);
+      click();
+      await sleep(320);
+      pointer('pointerdown',2000);
+      pointer('pointerup',2040);
+      click();
+      await sleep(320);
+      card.remove();
+    }
+    return actions;
+  });
+  expect(events).toEqual([
+    ['dihor-toggle-button-card','hold','switch.kitchen_led'],
+    ['dihor-toggle-button-card','double_tap','switch.kitchen_led'],
+    ['dihor-toggle-button-card','tap','switch.kitchen_led'],
+    ['dihor-person-card','hold','person.tomek'],
+    ['dihor-person-card','double_tap','person.tomek'],
+    ['dihor-person-card','tap','person.tomek'],
+  ]);
+});
+
+test('toggle pending action cannot survive an unavailable state', async ({page}) => {
+  const actions = await page.evaluate(async () => {
+    const card = document.createElement('dihor-toggle-button-card');
+    const hass = document.querySelector('dihor-toggle-button-card').hass;
+    const entity = 'switch.kitchen_led';
+    card.setConfig({entity,double_tap_action:{action:'more-info'}});
+    card.hass = hass;
+    document.body.append(card);
+    await card.updateComplete;
+    const actions = [];
+    card.addEventListener('hass-action', event => actions.push(event.detail.action));
+    card.shadowRoot.querySelector('button').dispatchEvent(new MouseEvent('click',{detail:1,bubbles:true,composed:true}));
+    card.hass = {...hass,states:{...hass.states,[entity]:{...hass.states[entity],state:'unavailable'}}};
+    await card.updateComplete;
+    card.hass = hass;
+    await card.updateComplete;
+    await new Promise(resolve => setTimeout(resolve,320));
+    card.remove();
+    return actions;
+  });
+  expect(actions).toEqual([]);
+});
+
+test('active color reaches the external label and survives CSS feature fallbacks', async ({page}) => {
+  const card = page.locator('dihor-toggle-button-card').nth(1);
+  await card.evaluate(el => el.setConfig({entity:'switch.kitchen_led', label:'Custom color', show_label_under:true,active_color:'#d1278d'}));
+  const button = card.locator('button');
+  const label = card.locator('.glass-label-under');
+  await setState(page,'switch.kitchen_led','on');
+  await expect(label).toHaveCSS('color','rgb(209, 39, 141)');
+  // Simulate unavailable CSS features by selecting the fallback branches of the actual
+  // component stylesheets. This validates fallback declarations, not an old Safari engine.
+  await card.evaluate(el => {
+    const root = el.shadowRoot;
+    const flatten = rules => Array.from(rules).map(rule => {
+      if ('conditionText' in rule && rule.cssText.startsWith('@supports')) {
+        const condition = rule.conditionText;
+        if (condition.includes('color-mix')) return '';
+        if (condition.includes('backdrop-filter')) return condition.startsWith('not') ? flatten(rule.cssRules) : '';
+      }
+      // CSSStyleRule also exposes cssRules on engines supporting CSS nesting.
+      // Keep ordinary declarations intact; only descend into grouping rules.
+      if (rule.type === CSSRule.STYLE_RULE) return rule.cssText;
+      if ('cssRules' in rule) return rule.cssText.split('{',1)[0] + '{' + flatten(rule.cssRules) + '}';
+      return rule.cssText;
+    }).join('\n');
+    if (root.adoptedStyleSheets?.length) {
+      root.adoptedStyleSheets = root.adoptedStyleSheets.map(sheet => {
+        const replacement = new CSSStyleSheet();
+        replacement.replaceSync(flatten(sheet.cssRules));
+        return replacement;
+      });
+    } else {
+      for (const style of root.querySelectorAll('style')) style.textContent = flatten(style.sheet.cssRules);
+    }
+  });
+  await expect(button).toHaveCSS('background-color','rgb(209, 39, 141)');
+  await expect(button).toHaveCSS('border-top-color','rgb(209, 39, 141)');
+  await setState(page,'switch.kitchen_led','off');
+  await expect(button).not.toHaveCSS('background-color','rgb(209, 39, 141)');
+  await setState(page,'switch.kitchen_led','unavailable');
+  await expect(button).toBeDisabled();
+  await expect(label).not.toHaveCSS('color','rgb(209, 39, 141)');
+  await setState(page,'switch.kitchen_led','on');
+  await expect(button).toHaveCSS('background-color','rgb(209, 39, 141)');
+  await expect(label).toHaveCSS('color','rgb(209, 39, 141)');
+});
+
+
+test('TV discards stale service failures and hides the inactive app', async ({page}) => {
+  const tv = page.locator('dihor-tv-remote-card');
+  await tv.evaluate(async card => {
+    const original = card.hass;
+    let rejectOld;
+    const old = new Promise((_, reject) => { rejectOld = reject; });
+    let calls = 0;
+    card.hass = {...original, callService: () => ++calls === 1 ? old : Promise.resolve()};
+    await card.updateComplete;
+    const up = card.shadowRoot.querySelector('button[aria-label="Volume up"]');
+    up.click();
+    up.click();
+    await Promise.resolve();
+    rejectOld(new Error('older request failed'));
+    await new Promise(resolve => setTimeout(resolve,0));
+    card.dataset.calls = String(calls);
+    await card.updateComplete;
+  });
+  await expect(tv).toHaveAttribute('data-calls','2');
+  await expect(tv.locator('.tv-remote-service-error')).toHaveCount(0);
+  await tv.evaluate(el => el.setConfig({
+    entity:'media_player.living_room_tv',
+    app_image_urls:{ Netflix:'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="10" height="10"%3E%3C/svg%3E' },
+    default_app_icon:'mdi:television'
+  }));
+  await expect(tv.locator('.tv-remote-app-image')).toHaveCount(1);
+  await setState(page,'media_player.living_room_tv','off');
+  await expect(tv.locator('.tv-remote-app-name')).toHaveText('Off');
+  await expect(tv.locator('.tv-remote-app-image')).toHaveCount(0);
+  await expect(tv.getByRole('button',{name:'Volume up'})).toBeDisabled();
+});
+
+test('explicit phone and battery stay stable when the person switches tracker', async ({page}) => {
+  const person = page.locator('dihor-person-card');
+  await person.evaluate(el => el.setConfig({
+    entity:'person.tomek', phone_entity:'device_tracker.test_android',
+    battery_entity:'sensor.test_android_battery', battery_charging_entity:'binary_sensor.test_android_charging'
+  }));
+  await setState(page,'device_tracker.test_android','home',{friendly_name:'Test Android', manufacturer:'Samsung', battery_level:41});
+  await setState(page,'sensor.test_android_battery','42');
+  await setState(page,'binary_sensor.test_android_charging','on');
+  await setState(page,'device_tracker.test_router','home',{friendly_name:'Router'});
+  await setState(page,'person.tomek','home',{source:'device_tracker.test_router'});
+  await expect(person.locator('.person-phone-name')).toHaveText('Test Android');
+  await expect(person.locator('.person-phone-battery')).toContainText('42%');
+  await expect(person.locator('.person-phone-battery')).toHaveClass(/is-charging/);
+  await setState(page,'sensor.test_android_battery','unavailable');
+  await expect(person.locator('.person-phone-battery')).toContainText('41%');
+  await setState(page,'binary_sensor.test_android_charging','off');
+  await expect(person.locator('.person-phone-battery')).not.toHaveClass(/is-charging/);
+});

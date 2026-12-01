@@ -8,7 +8,7 @@
     "preview": "npx serve docs",
     "dev": "npm run prepare-docs && npm run preview",
     "semantic-release": "semantic-release",
-    "lint": "eslint \"src/**/*.{ts,js}\"",
+    "lint": "eslint \"src/**/*.{ts,js}\" --max-warnings=0",
     "test": "vitest run",
     "check-release": "node scripts/check-release.js",
     "test:e2e": "playwright test"
