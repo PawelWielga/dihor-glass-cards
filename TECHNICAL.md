@@ -175,6 +175,6 @@ EN: Failed Playwright reports and completed GitHub Actions runs are retained for
 
 ## Licencje runtime / Runtime licenses
 
-PL: Build dołącza do pojedynczego pliku JS pełną licencję MIT projektu i teksty licencji z zainstalowanych pakietów runtime Lit oraz tslib. Identyczne teksty są łączone, a nazwy i wersje pakietów zachowane. Walidacja wydania wymaga obecności tych informacji. Narzędzia deweloperskie nie są dołączane do runtime.
+PL: Build dołącza do pojedynczego pliku JS pełną licencję MIT projektu i teksty licencji z pakietów runtime faktycznie zawartych w bundle. Identyczne teksty są łączone, a nazwy i wersje pakietów zachowane. Walidacja wydania wymaga obecności tych informacji. Narzędzia deweloperskie nie są dołączane do runtime.
 
-EN: The build embeds the full project MIT license and installed Lit and tslib runtime license notices in the single JS asset. Identical texts are grouped while retaining package names and versions. Release validation requires these notices. Development tools are not bundled into the runtime.
+EN: The build embeds the full project MIT license and license notices from packages actually included in the runtime in the single JS asset. Identical texts are grouped while retaining package names and versions. Release validation requires these notices. Development tools are not bundled into the runtime.
