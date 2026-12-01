@@ -289,3 +289,132 @@ test('all cards stay within their own width with long labels and enlarged text',
     await expect.poll(() => battery.evaluate(el => el.scrollWidth <= el.clientWidth + 2)).toBe(true);
   }
 });
+
+
+test('gesture dispatch is isolated across hold, double tap, cancellation and reconnection', async ({page}) => {
+  const events = await page.evaluate(async () => {
+    const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const actions = [];
+    const hass = document.querySelector('dihor-toggle-button-card').hass;
+    for (const [type, entity] of [['dihor-toggle-button-card','switch.kitchen_led'], ['dihor-person-card','person.tomek']]) {
+      const card = document.createElement(type);
+      const config = {entity, tap_action:{action:'more-info'}, hold_action:{action:'more-info'}, double_tap_action:{action:'more-info'}};
+      card.setConfig(config);
+      card.hass = hass;
+      document.body.append(card);
+      await card.updateComplete;
+      card.addEventListener('hass-action', event => actions.push([type,event.detail.action,event.detail.config.entity]));
+      const control = () => card.shadowRoot.querySelector('button, ha-card[role="button"]');
+      const pointer = (kind, stamp) => {
+        const event = new PointerEvent(kind, {bubbles:true,composed:true,pointerType:'touch',pointerId:1,isPrimary:true,button:0,clientX:10,clientY:10});
+        Object.defineProperty(event,'timeStamp',{value:stamp});
+        control().dispatchEvent(event);
+      };
+      const click = () => control().dispatchEvent(new MouseEvent('click',{bubbles:true,composed:true,detail:1}));
+      pointer('pointerdown',0);
+      pointer('pointerup',600);
+      click();
+      pointer('pointerdown',700);
+      pointer('pointerup',750);
+      click();
+      pointer('pointerdown',790);
+      pointer('pointerup',830);
+      click();
+      pointer('pointerdown',900);
+      pointer('pointercancel',940);
+      click();
+      pointer('pointerdown',1000);
+      pointer('pointerup',1040);
+      click();
+      card.remove();
+      document.body.append(card);
+      await card.updateComplete;
+      await sleep(320);
+      pointer('pointerdown',1500);
+      card.setConfig({...config});
+      await card.updateComplete;
+      pointer('pointerup',1540);
+      click();
+      await sleep(320);
+      pointer('pointerdown',2000);
+      pointer('pointerup',2040);
+      click();
+      await sleep(320);
+      card.remove();
+    }
+    return actions;
+  });
+  expect(events).toEqual([
+    ['dihor-toggle-button-card','hold','switch.kitchen_led'],
+    ['dihor-toggle-button-card','double_tap','switch.kitchen_led'],
+    ['dihor-toggle-button-card','tap','switch.kitchen_led'],
+    ['dihor-person-card','hold','person.tomek'],
+    ['dihor-person-card','double_tap','person.tomek'],
+    ['dihor-person-card','tap','person.tomek'],
+  ]);
+});
+
+test('toggle pending action cannot survive an unavailable state', async ({page}) => {
+  const actions = await page.evaluate(async () => {
+    const card = document.createElement('dihor-toggle-button-card');
+    const hass = document.querySelector('dihor-toggle-button-card').hass;
+    const entity = 'switch.kitchen_led';
+    card.setConfig({entity,double_tap_action:{action:'more-info'}});
+    card.hass = hass;
+    document.body.append(card);
+    await card.updateComplete;
+    const actions = [];
+    card.addEventListener('hass-action', event => actions.push(event.detail.action));
+    card.shadowRoot.querySelector('button').dispatchEvent(new MouseEvent('click',{detail:1,bubbles:true,composed:true}));
+    card.hass = {...hass,states:{...hass.states,[entity]:{...hass.states[entity],state:'unavailable'}}};
+    await card.updateComplete;
+    card.hass = hass;
+    await card.updateComplete;
+    await new Promise(resolve => setTimeout(resolve,320));
+    card.remove();
+    return actions;
+  });
+  expect(actions).toEqual([]);
+});
+
+test('active color reaches the external label and survives CSS feature fallbacks', async ({page}) => {
+  const card = page.locator('dihor-toggle-button-card').nth(1);
+  await card.evaluate(el => el.setConfig({entity:'switch.kitchen_led', label:'Custom color', show_label_under:true,active_color:'#d1278d'}));
+  const button = card.locator('button');
+  const label = card.locator('.glass-label-under');
+  await setState(page,'switch.kitchen_led','on');
+  await expect(label).toHaveCSS('color','rgb(209, 39, 141)');
+  // Simulate unavailable CSS features by selecting the fallback branches of the actual
+  // component stylesheets. This validates fallback declarations, not an old Safari engine.
+  await card.evaluate(el => {
+    const root = el.shadowRoot;
+    const flatten = rules => Array.from(rules).map(rule => {
+      if ('conditionText' in rule && rule.cssText.startsWith('@supports')) {
+        const condition = rule.conditionText;
+        if (condition.includes('color-mix')) return '';
+        if (condition.includes('backdrop-filter')) return condition.startsWith('not') ? flatten(rule.cssRules) : '';
+      }
+      if ('cssRules' in rule) return rule.cssText.split('{',1)[0] + '{' + flatten(rule.cssRules) + '}';
+      return rule.cssText;
+    }).join('\n');
+    if (root.adoptedStyleSheets?.length) {
+      root.adoptedStyleSheets = root.adoptedStyleSheets.map(sheet => {
+        const replacement = new CSSStyleSheet();
+        replacement.replaceSync(flatten(sheet.cssRules));
+        return replacement;
+      });
+    } else {
+      for (const style of root.querySelectorAll('style')) style.textContent = flatten(style.sheet.cssRules);
+    }
+  });
+  await expect(button).toHaveCSS('background-color','rgb(209, 39, 141)');
+  await expect(button).toHaveCSS('border-top-color','rgb(209, 39, 141)');
+  await setState(page,'switch.kitchen_led','off');
+  await expect(button).not.toHaveCSS('background-color','rgb(209, 39, 141)');
+  await setState(page,'switch.kitchen_led','unavailable');
+  await expect(button).toBeDisabled();
+  await expect(label).not.toHaveCSS('color','rgb(209, 39, 141)');
+  await setState(page,'switch.kitchen_led','on');
+  await expect(button).toHaveCSS('background-color','rgb(209, 39, 141)');
+  await expect(label).toHaveCSS('color','rgb(209, 39, 141)');
+});
