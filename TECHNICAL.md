@@ -178,3 +178,9 @@ EN: Failed Playwright reports and completed GitHub Actions runs are retained for
 PL: Build dołącza do pojedynczego pliku JS pełną licencję MIT projektu i teksty licencji z pakietów runtime faktycznie zawartych w bundle. Identyczne teksty są łączone, a nazwy i wersje pakietów zachowane. Walidacja wydania wymaga obecności tych informacji. Narzędzia deweloperskie nie są dołączane do runtime.
 
 EN: The build embeds the full project MIT license and license notices from packages actually included in the runtime in the single JS asset. Identical texts are grouped while retaining package names and versions. Release validation requires these notices. Development tools are not bundled into the runtime.
+
+## Weryfikacja układu / Layout verification
+
+PL: Testy Playwright obejmują szerokość samej karty 180/240/320/480 px, długie nazwy bez spacji i powiększoną czcionkę. Dodatkowo sprawdzają obsługę klawiaturą, konfigurację wyłączającą wszystkie akcje Person i ponowne pobranie avatara po odzyskaniu połączenia. W Sections przy małej wysokości można przewijać zawartość karty TV, Person i wąskiego Minecraft; preferuj zwiększenie liczby wierszy, jeżeli treść jest przycięta. Wciąż trzeba sprawdzić te konfiguracje w prawdziwych Sections/Masonry Home Assistant.
+
+EN: Playwright covers card widths of 180/240/320/480 px, long unbroken labels and enlarged text. It also checks keyboard controls, disabling all Person actions, and recovering the avatar after reconnect. TV, Person and narrow Minecraft cards can scroll their contents when Sections height is constrained; increase the row count if content is clipped. These configurations still require verification in real Home Assistant Sections/Masonry layouts.

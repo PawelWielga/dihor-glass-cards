@@ -190,3 +190,102 @@ test('keyboard activation respects the configured toggle action', async ({page})
   await button.press('Space');
   await expect(button).toHaveAttribute('aria-pressed','false');
 });
+
+
+test('person avatar retries the same URL on reconnect and respects picture configuration', async ({page}) => {
+  const person = page.locator('dihor-person-card');
+  let reachable = false;
+  const avatarPath = '/test-person-avatar.svg';
+  await page.route('**/test-person-avatar.svg', route => reachable
+    ? route.fulfill({contentType:'image/svg+xml', headers:{'cache-control':'no-store'}, body:decodeURIComponent(svgAvatar.split(',')[1])})
+    : route.fulfill({status:503, headers:{'cache-control':'no-store'}, body:'offline'}));
+  await setState(page,'person.tomek','home',{entity_picture:avatarPath});
+  await expect(person.locator('.person-avatar-fallback')).toBeVisible();
+  const fallbackSize = await person.locator('.person-avatar-wrap').boundingBox();
+  reachable = true;
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => person.locator('img.person-avatar').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  const loadedSize = await person.locator('.person-avatar-wrap').boundingBox();
+  expect(loadedSize.width).toBe(fallbackSize.width);
+  expect(loadedSize.height).toBe(fallbackSize.height);
+
+  await person.evaluate(el => el.setConfig({entity:'person.tomek', show_entity_picture:false}));
+  await expect(person.locator('.person-avatar-fallback')).toBeVisible();
+  await expect(person.locator('img.person-avatar')).toHaveCount(0);
+  await person.evaluate(el => el.setConfig({entity:'person.tomek', show_entity_picture:true}));
+  await expect.poll(() => person.locator('img.person-avatar').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+});
+
+test('person without actions is not a keyboard button; diagnostic action remains available', async ({page}) => {
+  const person = page.locator('dihor-person-card');
+  await person.evaluate(el => el.setConfig({
+    entity:'person.tomek', tap_action:{action:'none'}, hold_action:{action:'none'}, double_tap_action:{action:'none'}
+  }));
+  const root = person.locator('.person-card');
+  await expect(root).not.toHaveAttribute('role','button');
+  await expect(root).not.toHaveAttribute('tabindex','0');
+  await person.evaluate(el => {
+    el.setConfig({entity:'person.tomek'});
+    el.dataset.actionCount = '0';
+    el.addEventListener('hass-action', event => {
+      if (event.detail.action === 'tap' && event.detail.config.tap_action.action === 'more-info') {
+        el.dataset.actionCount = String(Number(el.dataset.actionCount) + 1);
+      }
+    });
+  });
+  await expect(root).toHaveAttribute('role','button');
+  await root.focus();
+  await root.press('Enter');
+  await expect(person).toHaveAttribute('data-action-count','1');
+  await root.press('Space');
+  await expect(person).toHaveAttribute('data-action-count','2');
+  await expect.poll(() => root.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
+});
+
+test('all cards stay within their own width with long labels and enlarged text', async ({page}) => {
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = '20px';
+    const long = 'VeryLongDashboardDeviceNameWithoutSpaces';
+    const configs = [
+      ['dihor-toggle-button-card', {entity:'switch.kitchen_led', label:long, show_label_under:true}],
+      ['dihor-person-card', {entity:'person.tomek', name:long, phone_entity:'device_tracker.tomek_iphone', phone_name:long}],
+      ['dihor-minecraft-card', {entity_prefix:'server_minecraft', title:long}],
+      ['dihor-tv-remote-card', {entity:'media_player.living_room_tv', name:long}],
+    ];
+    const hass = document.querySelector('dihor-toggle-button-card').hass;
+    const fixture = document.createElement('section');
+    fixture.id = 'layout-fixture';
+    fixture.style.cssText = 'display:grid;gap:12px;width:180px;max-width:none;align-items:start;grid-template-columns:minmax(0,1fr)';
+    document.body.append(fixture);
+    for (const [type, config] of configs) {
+      const card = document.createElement(type);
+      card.style.height = 'auto';
+      card.setConfig(config);
+      card.hass = hass;
+      fixture.append(card);
+      await card.updateComplete;
+    }
+  });
+  for (const width of [180,240,320,480]) {
+    const fixture = page.locator('#layout-fixture');
+    await fixture.evaluate((el, width) => { el.style.width = width + 'px'; }, width);
+    await expect.poll(() => fixture.evaluate(el => [...el.children].map(card => {
+      const surface = card.shadowRoot.querySelector('ha-card, .button-card-root');
+      return Boolean(surface) && card.clientWidth > 0 && card.scrollWidth <= card.clientWidth + 2 &&
+        surface.scrollWidth <= surface.clientWidth + 2;
+    }))).toEqual([true,true,true,true]);
+    const tv = fixture.locator('dihor-tv-remote-card');
+    const buttons = tv.locator('button');
+    for (const button of await buttons.all()) {
+      const box = await button.boundingBox();
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    const label = fixture.locator('dihor-toggle-button-card .glass-label-under');
+    await expect(label).toHaveText('VeryLongDashboardDeviceNameWithoutSpaces');
+    await expect.poll(() => label.evaluate(el => el.scrollWidth <= el.clientWidth + 2)).toBe(true);
+    const battery = fixture.locator('dihor-person-card .person-phone-battery');
+    await expect(battery).toContainText('67%');
+    await expect.poll(() => battery.evaluate(el => el.scrollWidth <= el.clientWidth + 2)).toBe(true);
+  }
+});
