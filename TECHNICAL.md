@@ -17,7 +17,8 @@ EN: This file is for people developing the `dihor-glass-cards` package.
 PL:
 - `npm install` - instaluje zależności.
 - `npm run lint` - sprawdza kod TypeScript/JavaScript przez ESLint.
-- `npm test` - uruchamia testy regresji logiki bez dodatkowych zależności.
+- `npm test` - uruchamia testy jednostkowe Vitest.
+- `npm run test:e2e` - uruchamia testy Playwright po build i prepare-docs (pierwszy raz: `npx playwright install chromium webkit`).
 - `npx tsc --noEmit` - sprawdza typy.
 - `npm run build` - buduje `dist/dihor-glass-cards.js`.
 - `npm run prepare-docs` - kopiuje bundle i assety preview do `docs/`.
@@ -27,7 +28,8 @@ PL:
 EN:
 - `npm install` - installs dependencies.
 - `npm run lint` - checks TypeScript/JavaScript with ESLint.
-- `npm test` - runs dependency-free logic regression tests.
+- `npm test` - runs Vitest unit tests.
+- `npm run test:e2e` - runs Playwright tests after build and prepare-docs (first time: `npx playwright install chromium webkit`).
 - `npx tsc --noEmit` - checks types.
 - `npm run build` - builds `dist/dihor-glass-cards.js`.
 - `npm run prepare-docs` - copies the bundle and preview assets into `docs/`.
@@ -134,6 +136,8 @@ npm run build
 npm run prepare-docs
 npm run check-docs-manifest
 npm run check-release
+npx playwright install chromium webkit
+npm run test:e2e
 ```
 
 ## Dependency Audit / Audyt Zależności
@@ -156,3 +160,9 @@ Use Conventional Commits:
 - `refactor:` internal changes without behavior changes
 - `chore:` maintenance changes
 - `BREAKING CHANGE:` major release trigger
+
+## Mobile manual verification / Ręczna weryfikacja mobilna
+
+PL: Playwright emuluje Chromium desktop/Android i WebKit touch. Nie zastępuje testu na fizycznym Android WebView oraz iOS WKWebView. Przed wydaniem sprawdź: OFF → ON → OFF, aktualizację z automatyzacji, przytrzymanie i scroll, wyciszenie TV, brak sieci i powrót aplikacji z tła, orientację i jasny/ciemny motyw oraz instalację HACS i rollback. Karta TV w wąskich kolumnach domyślnie zajmuje 3 wiersze Sections; istniejące konfiguracje z 2 wierszami nadal są akceptowane.
+
+EN: Playwright emulates desktop/Android Chromium and touch WebKit; it does not replace physical Android WebView and iOS WKWebView tests. Before release, check OFF → ON → OFF, automation-driven state updates, hold and scroll, TV mute, offline/reconnection and foreground/background, orientation and light/dark theme, and HACS installation/rollback. The TV card defaults to 3 Sections rows for narrow layouts; existing 2-row configurations are still accepted.

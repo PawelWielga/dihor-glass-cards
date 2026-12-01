@@ -61,7 +61,8 @@ Podstawowe zasady pracy agentów w repozytorium `dihor-glass-cards`.
 ## 6) Komendy projektu
 - Instalacja zależności: `npm install`.
 - Lint: `npm run lint`.
-- Testy logiki: `npm test`.
+- Testy logiki (Vitest): `npm test`.
+- Testy przeglądarkowe (Playwright): `npm run test:e2e` po build/prepare-docs.
 - Walidacja wydania: `npm run check-release`.
 - Build runtime: `npm run build`.
 - Przygotowanie docs: `npm run prepare-docs`.
