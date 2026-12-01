@@ -45,6 +45,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
   private retryAvatar = () => { this.failedAvatar = undefined; };
   private onVisibilityChange = () => {
     if (document.visibilityState === 'visible') this.retryAvatar();
+    else this.actions.reset();
   };
 
   static get styles() {
@@ -343,6 +344,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
   }
 
   protected willUpdate() {
+    if (!this.hass?.states[this._config?.entity]) this.actions.reset();
     const picture = this.hass?.states[this._config?.entity]?.attributes?.entity_picture;
     const key = typeof picture === 'string' && picture ? `${this._config.entity}:${picture}` : undefined;
     if (this.avatarKey !== key) {

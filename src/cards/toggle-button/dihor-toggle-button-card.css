@@ -93,7 +93,8 @@
 }
 
 .glass-button.pressed {
-  color: var(--text-primary-color, #ffffff);  background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06)), var(--dihor-toggle-active-color);
+  color: var(--text-primary-color, #ffffff);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06)), var(--dihor-toggle-active-color);
   border-color: var(--dihor-toggle-active-color);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 20px var(--dihor-toggle-active-glow);
 
@@ -119,7 +120,8 @@
 }
 
 .glass-button.unavailable {
-  color: var(--disabled-text-color, var(--secondary-text-color, #8a94a6));  background: var(--dihor-toggle-surface-bg);
+  color: var(--disabled-text-color, var(--secondary-text-color, #8a94a6));
+  background: var(--dihor-toggle-surface-bg);
 }
 
 @supports (background: color-mix(in srgb, white, black)) {
@@ -190,4 +192,8 @@
 .glass-button.unavailable .glass-icon,
 .glass-button.unavailable .glass-label-inside {
   color: currentColor;
+}
+
+.glass-button.unavailable ~ .glass-label-under {
+  color: var(--disabled-text-color, var(--secondary-text-color, #8a94a6));
 }

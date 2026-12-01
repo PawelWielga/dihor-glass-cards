@@ -125,6 +125,35 @@ describe('shared gesture handling', () => {
     expect(events).toEqual([]);
   });
 
+  it('invalidates an in-flight pointer on reset and still permits keyboard activation', () => {
+    const {handler, events} = setup();
+    handler.pointerDown(pointer(0));
+    handler.reset();
+    handler.pointerUp(pointer(30));
+    handler.click(click());
+    expect(events).toEqual([]);
+    handler.click(click(0));
+    expect(events).toEqual(['tap']);
+  });
+
+  it('suppresses a cancelled pointer-generated zero-detail click', () => {
+    const {handler, events} = setup();
+    handler.pointerDown(pointer(0));
+    handler.cancelPointer(pointer(30));
+    handler.click({...click(0), pointerType:'touch'} as MouseEvent);
+    expect(events).toEqual([]);
+    handler.click(click(0));
+    expect(events).toEqual(['tap']);
+  });
+
+  it('does not delay keyboard activation when double tap is configured', () => {
+    const {handler, events} = setup(true);
+    handler.click(click(0));
+    expect(events).toEqual(['tap']);
+    vi.advanceTimersByTime(300);
+    expect(events).toEqual(['tap']);
+  });
+
   it('suppresses actions when the entity becomes unavailable', () => {
     const {handler, events, disable} = setup();
     handler.pointerDown(pointer(0));
