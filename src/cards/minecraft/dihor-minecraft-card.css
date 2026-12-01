@@ -136,3 +136,8 @@
     padding-inline: 6px;
   }
 }
+
+.dihor-badge-unknown {
+  color: var(--primary-text-color, #fff);
+  background: var(--disabled-text-color, #6b7280);
+}

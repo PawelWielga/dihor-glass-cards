@@ -1,4 +1,7 @@
 import { html, nothing, css, unsafeCSS } from 'lit';
+import { state } from 'lit/decorators.js';
+import { keyed } from 'lit/directives/keyed.js';
+import { batteryPercentage, chargingState as normalizeChargingState } from '../../shared/entity-utils';
 import { BaseCardConfig, BaseDihorCard } from '../../shared/base-card';
 import { registerCustomCard } from '../../shared/custom-card-registry';
 import cardCssStr from './dihor-person-card.css';
@@ -34,6 +37,9 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
   private tapTimer?: number;
   private holdTriggered = false;
   private suppressNextClick = false;
+  @state() private failedAvatar?: string;
+  private avatarKey?: string;
+  private retryAvatar = () => { this.failedAvatar = undefined; };
 
   static get styles() {
     return [
@@ -289,8 +295,15 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
     };
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+    this.retryAvatar();
+    window.addEventListener('online', this.retryAvatar);
+  }
+
   disconnectedCallback() {
     super.disconnectedCallback();
+    window.removeEventListener('online', this.retryAvatar);
     this.clearActionTimers();
   }
 
@@ -385,6 +398,15 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
     this.fireAction('tap');
   }
 
+  protected willUpdate() {
+    const picture = this.hass?.states[this._config?.entity]?.attributes?.entity_picture;
+    const key = typeof picture === 'string' && picture ? `${this._config.entity}:${picture}` : undefined;
+    if (this.avatarKey !== key) {
+      this.avatarKey = key;
+      this.failedAvatar = undefined;
+    }
+  }
+
   protected renderCard() {
     if (!this.hass || !this._config) {
       return nothing;
@@ -400,7 +422,8 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
     }
 
     const name = this._config.name || state.attributes.friendly_name || this._config.entity;
-    const picture = state.attributes.entity_picture as string | undefined;
+    const picture = typeof state.attributes.entity_picture === 'string' ? state.attributes.entity_picture : undefined;
+    const pictureKey = this.avatarKey;
     const showPicture = this._config.show_entity_picture ?? true;
     const showName = this._config.show_name ?? true;
     const showState = this._config.show_state ?? true;
@@ -444,8 +467,10 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
         <div class="card-content person-card-content">
           <div class="person-avatar-column">
             <div class="person-avatar-wrap">
-              ${showPicture && picture
-                ? html`<img src="${picture}" alt="${name}" class="person-avatar" />`
+              ${showPicture && picture && this.failedAvatar !== pictureKey
+                ? keyed(pictureKey, html`<img src="${picture}" alt="${name}" class="person-avatar" @error=${(event: Event) => {
+                    if ((event.currentTarget as HTMLImageElement).isConnected && this.avatarKey === pictureKey) this.failedAvatar = pictureKey;
+                  }} />`)
                 : html`<div class="person-avatar person-avatar-fallback">
                     <ha-icon icon="${icon}"></ha-icon>
                   </div>`}
@@ -632,59 +657,41 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
     const batteryEntity = this._config.battery_entity
       ? this.hass.states[this._config.battery_entity]
       : undefined;
-    const batteryValue =
-      batteryEntity?.state ??
-      personState.attributes.battery_level ??
-      personState.attributes.battery ??
-      phoneState?.attributes?.battery_level ??
-      phoneState?.attributes?.battery;
-    const numericValue = Number(batteryValue);
+    const candidates = [
+      batteryEntity?.state,
+      personState.attributes.battery_level,
+      personState.attributes.battery,
+      phoneState?.attributes?.battery_level,
+      phoneState?.attributes?.battery,
+    ];
+    const value = candidates.map(batteryPercentage).find((candidate) => candidate !== undefined);
     const isCharging = this.isBatteryCharging(batteryEntity, phoneState);
-
-    if (batteryValue === undefined || batteryValue === null || batteryValue === '') {
-      return undefined;
+    if (value === undefined) {
+      return candidates.some((candidate) => candidate !== undefined && candidate !== null)
+        ? { value: undefined, label: '—', isCharging }
+        : undefined;
     }
-
-    if (!Number.isNaN(numericValue)) {
-      const unit = batteryEntity?.attributes?.unit_of_measurement || '%';
-      return {
-        value: numericValue,
-        label: `${Math.round(numericValue)}${unit}`,
-        isCharging,
-      };
-    }
-
-    return {
-      value: undefined,
-      label: String(batteryValue),
-      isCharging,
-    };
+    return { value, label: `${Math.round(value)}%`, isCharging };
   }
 
   private isBatteryCharging(
     batteryState: { state: string; attributes: Record<string, any> } | undefined,
     phoneState: { state: string; attributes: Record<string, any> } | undefined
   ) {
-    const chargingState = this._config.battery_charging_entity
+    const chargingEntity = this._config.battery_charging_entity
       ? this.hass.states[this._config.battery_charging_entity]
       : undefined;
-    const chargingValue =
-      chargingState?.state ??
-      chargingState?.attributes?.is_charging ??
-      chargingState?.attributes?.charging ??
-      batteryState?.attributes?.is_charging ??
-      batteryState?.attributes?.charging ??
-      batteryState?.attributes?.battery_charging ??
-      batteryState?.attributes?.battery_status ??
-      phoneState?.attributes?.is_charging ??
-      phoneState?.attributes?.charging ??
-      phoneState?.attributes?.battery_charging ??
-      phoneState?.attributes?.battery_status;
-
-    if (typeof chargingValue === 'boolean') return chargingValue;
-
-    const normalized = String(chargingValue ?? '').toLowerCase();
-    return ['on', 'true', 'charging', 'charging_ac', 'charging_usb'].includes(normalized);
+    const values: unknown[] = [chargingEntity?.state];
+    for (const entity of [chargingEntity, batteryState, phoneState]) {
+      values.push(
+        entity?.attributes?.is_charging,
+        entity?.attributes?.charging,
+        entity?.attributes?.battery_charging,
+        entity?.attributes?.battery_status,
+        entity?.attributes?.battery_state
+      );
+    }
+    return values.map(normalizeChargingState).find((candidate) => candidate !== undefined) ?? false;
   }
 
   private getBatteryIcon(value: number | undefined, isCharging: boolean) {

@@ -3,6 +3,7 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { BaseCardConfig, BaseDihorCard } from '../../shared/base-card';
 import { registerCustomCard } from '../../shared/custom-card-registry';
 import cardCssStr from './dihor-toggle-button-card.css';
+import { isUnavailable } from '../../shared/entity-utils';
 
 export interface ToggleButtonCardConfig extends BaseCardConfig {
   entity: string;
@@ -208,8 +209,12 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
     };
   }
 
+  private canAct() {
+    return Boolean(this._config?.entity && this.hass && !isUnavailable(this.hass.states[this._config.entity]?.state));
+  }
+
   private fireAction(action: 'tap' | 'hold' | 'double_tap') {
-    if (!this._config?.entity) return;
+    if (!this.canAct()) return;
 
     this.dispatchEvent(
       new CustomEvent('hass-action', {
@@ -224,7 +229,7 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
   }
 
   private handlePointerDown(event: PointerEvent) {
-    if (event.button !== 0 || !this._config?.entity) return;
+    if (event.button !== 0 || !this.canAct()) return;
     this.holdTriggered = false;
     window.clearTimeout(this.holdTimer);
     this.holdTimer = window.setTimeout(() => {
@@ -286,8 +291,7 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
       'mdi:toggle-switch';
 
     const isOn = stateObj?.state === 'on';
-    const isUnavailable =
-      !stateObj || stateObj.state === 'unavailable' || stateObj.state === 'unknown';
+    const unavailable = isUnavailable(stateObj?.state);
     const showLabelUnder = this._config.show_label_under ?? false;
     const activeColor = this.getSafeColor(this._config.active_color);
     const customStyle = activeColor
@@ -301,7 +305,7 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
         <div class="glass-button-wrapper">
           <button
             type="button"
-            class="glass-button ${isOn ? 'pressed' : ''} ${isUnavailable
+            class="glass-button ${isOn ? 'pressed' : ''} ${unavailable
               ? 'unavailable'
               : ''} ${showLabelUnder ? 'has-label-under' : 'has-inline-label'}"
             style=${styleMap(customStyle)}
@@ -314,6 +318,7 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
             @contextmenu=${this.handleContextMenu}
             aria-label=${label || fallbackLabel}
             aria-pressed=${isOn ? 'true' : 'false'}
+            ?disabled=${unavailable}
           >
             ${icon ? html`<ha-icon icon="${icon}" class="glass-icon"></ha-icon>` : nothing}
             ${!showLabelUnder && label

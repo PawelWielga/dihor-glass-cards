@@ -166,3 +166,8 @@
 .glass-button.pressed ~ .glass-label-under {
   color: var(--dihor-toggle-active-color);
 }
+
+.glass-button.unavailable .glass-icon,
+.glass-button.unavailable .glass-label-inside {
+  color: currentColor;
+}
