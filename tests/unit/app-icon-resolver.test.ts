@@ -82,6 +82,41 @@ describe('TV icon resolver', () => {
     expect(resolver.get('a')).toBeUndefined();
   });
 
+  it('requests a fresh render after a failed lookup even without a new HA state', async () => {
+    const changed = vi.fn();
+    const resolver = new AppIconResolver(changed, 100, 1000);
+    const load = vi.fn(async () => { throw Error('offline'); });
+    resolver.select('a', load);
+    await flush();
+    resolver.select('a', load);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(changed).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(load).toHaveBeenCalledTimes(1);
+    const retry = vi.fn(async () => icon('a'));
+    resolver.select('a', retry);
+    await flush();
+    expect(resolver.get('a')).toEqual(icon('a'));
+    expect(changed).toHaveBeenCalledTimes(2);
+  });
+
+  it('cancels retry notifications when selection changes or the card disconnects', async () => {
+    const changed = vi.fn();
+    const resolver = new AppIconResolver(changed, 100, 1000);
+    const load = vi.fn(async () => { throw Error('offline'); });
+    resolver.select('a', load);
+    await flush();
+    resolver.select(undefined, load);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(changed).not.toHaveBeenCalled();
+    resolver.select('b', load);
+    await flush();
+    resolver.cancel();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(changed).not.toHaveBeenCalled();
+  });
+
   it('cancels work on disconnect and keeps the cache bounded', async () => {
     const changed = vi.fn();
     const resolver = new AppIconResolver(changed, 100, 1000, 2);

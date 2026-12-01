@@ -47,6 +47,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
   @state() private failedImage?: string;
   @state() private serviceError?: string;
   private imageKey?: string;
+  private commandGeneration = 0;
   private retryImages = () => {
     this.iconResolver.retryFailures();
     this.failedImage = undefined;
@@ -62,12 +63,18 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
   disconnectedCallback() {
     window.removeEventListener('online', this.retryImages);
     this.iconResolver.cancel();
+    this.commandGeneration++;
+    this.serviceError = undefined;
     super.disconnectedCallback();
   }
 
   protected willUpdate() {
     const entity = this.hass?.states[this._config?.entity];
-    const icon = entity && this._config ? this.getAppIcon(this.getAppName(entity)) : undefined;
+    if (!entity || isUnavailable(entity.state)) {
+      this.commandGeneration++;
+      this.serviceError = undefined;
+    }
+    const icon = entity && this._config ? this.getAppIcon(this.getActiveAppName(entity)) : undefined;
     const key = icon?.type === 'image' ? icon.value : undefined;
     if (this.imageKey !== key) {
       this.imageKey = key;
@@ -78,8 +85,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
   protected updated() {
     if (!this.isConnected || !this.hass || !this._config) return;
     const entity = this.hass.states[this._config.entity];
-    const app = entity && !isUnavailable(entity.state) && !['off', 'standby'].includes(entity.state)
-      ? this.getAppName(entity) : undefined;
+    const app = entity ? this.getActiveAppName(entity) : undefined;
     const explicit = this.getMappedValue(app, this._config.app_image_urls);
     const local = this.getMappedValue(app, this._config.app_icons);
     const packageId = this._config.app_icon_source === 'play_store' && !explicit && !(local && this.isImageUrl(local))
@@ -99,6 +105,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
   setConfig(config: TvRemoteCardConfig) {
     TvRemoteCard.validateConfig(config);
     this.iconResolver.reset();
+    this.commandGeneration++;
     this.failedImage = undefined;
     this.serviceError = undefined;
     super.setConfig(config);
@@ -245,7 +252,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
     const off = state.state === 'off' || state.state === 'standby';
     const name = this._config.name || state.attributes.friendly_name || this._config.entity;
     const showName = this._config.show_name ?? true;
-    const appName = this.getAppName(state);
+    const appName = this.getActiveAppName(state);
     const appIcon = this.getAppIcon(appName);
     const displayAppName = this.getDisplayAppName(appName);
     const muted = state.attributes.is_volume_muted === true;
@@ -307,7 +314,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
         label: off ? 'Turn TV on' : 'Turn TV off',
         pressed: unavailable ? undefined : !off,
         disabled: unavailable || !this.supportsService(state, off ? 'turn_on' : 'turn_off'),
-        action: () => this.togglePower(off),
+        action: () => this.togglePower(),
       },
       {
         icon: 'mdi:volume-minus',
@@ -341,20 +348,24 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
         label: muted ? 'Unmute' : 'Mute',
         disabled: controlsDisabled || !this.supportsService(state, 'volume_mute'),
         pressed: unavailable ? undefined : muted,
-        action: () => this.toggleMute(muted),
+        action: () => this.toggleMute(),
       });
     }
 
     return buttons;
   }
 
-  private togglePower(off: boolean) {
-    this.callMediaPlayerService(off ? 'turn_on' : 'turn_off');
+  private togglePower() {
+    const current = this.hass?.states[this._config?.entity];
+    if (!current) return;
+    this.callMediaPlayerService(['off', 'standby'].includes(current.state) ? 'turn_on' : 'turn_off');
   }
 
-  private toggleMute(muted: boolean) {
+  private toggleMute() {
+    const current = this.hass?.states[this._config?.entity];
+    if (!current) return;
     this.callMediaPlayerService('volume_mute', {
-      is_volume_muted: !muted,
+      is_volume_muted: current.attributes.is_volume_muted !== true,
     });
   }
 
@@ -370,16 +381,26 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
   }
 
   private async callMediaPlayerService(service: string, serviceData: Record<string, unknown> = {}) {
-    if (!this._config?.entity || !this.hass) return;
+    if (!this.isConnected || !this._config?.entity || !this.hass) return;
     const entity = this._config.entity;
     const current = this.hass.states[entity];
     if (!current || isUnavailable(current.state) || !this.supportsService(current, service)) return;
+    if (['off', 'standby'].includes(current.state) && service !== 'turn_on') return;
+    const generation = ++this.commandGeneration;
     this.serviceError = undefined;
     const result = await callEntityService(this.hass, entity, 'media_player', service, serviceData);
-    if (!result.ok && result.reason === 'failed') {
+    if (!result.ok && result.reason === 'failed' &&
+        this.isConnected && this.commandGeneration === generation && this._config.entity === entity &&
+        !isUnavailable(this.hass.states[entity]?.state)) {
       console.warn('[dihor-tv-remote-card] Media player action failed');
-      if (this.isConnected && this._config.entity === entity) this.serviceError = 'TV command failed';
+      this.serviceError = 'TV command failed';
     }
+  }
+
+  private getActiveAppName(state: HassEntity) {
+    return isUnavailable(state.state) || ['off', 'standby'].includes(state.state)
+      ? undefined
+      : this.getAppName(state);
   }
 
   private getAppName(state: HassEntity) {

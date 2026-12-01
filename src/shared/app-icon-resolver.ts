@@ -10,6 +10,8 @@ type Pending = { id: string; controller: AbortController; timeout: ReturnType<ty
 export class AppIconResolver {
   private cache = new Map<string, Entry>();
   private pending?: Pending;
+  private selectedId?: string;
+  private retryTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
     private readonly changed: () => void,
@@ -24,10 +26,17 @@ export class AppIconResolver {
   }
 
   select(id: string | undefined, load: Loader): void {
-    if (this.pending && this.pending.id !== id) this.cancel();
+    if (this.selectedId !== id) {
+      this.cancel();
+      this.selectedId = id;
+    }
     if (!id || this.pending) return;
     const cached = this.cache.get(id);
-    if (cached && cached.expires > Date.now()) return;
+    if (cached && cached.expires > Date.now()) {
+      if (!cached.value) this.scheduleRetry(id, cached.expires);
+      return;
+    }
+    this.clearRetry();
 
     const controller = new AbortController();
     const pending: Pending = {
@@ -53,6 +62,8 @@ export class AppIconResolver {
   }
 
   cancel(): void {
+    this.selectedId = undefined;
+    this.clearRetry();
     const pending = this.pending;
     if (!pending) return;
     this.pending = undefined;
@@ -63,6 +74,20 @@ export class AppIconResolver {
   reset(): void {
     this.cancel();
     this.cache.clear();
+  }
+
+  private clearRetry(): void {
+    if (this.retryTimer !== undefined) clearTimeout(this.retryTimer);
+    this.retryTimer = undefined;
+  }
+
+  private scheduleRetry(id: string, expires: number): void {
+    if (this.selectedId !== id || this.retryTimer !== undefined) return;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = undefined;
+      // Ask the card to re-evaluate its current config, not an old loader.
+      if (this.selectedId === id) this.changed();
+    }, Math.max(0, expires - Date.now()));
   }
 
   private finish(pending: Pending, entry: Entry): void {
@@ -77,5 +102,6 @@ export class AppIconResolver {
       this.cache.delete(oldest);
     }
     if (entry.value) this.changed();
+    else this.scheduleRetry(pending.id, entry.expires);
   }
 }

@@ -164,9 +164,9 @@ PL: Jeśli ustawisz `app_icon_source: play_store`, karta rozpozna wartości taki
 
 EN: If you set `app_icon_source: play_store`, the card detects values like `com.spotify.music` or `com.google.android.youtube` as package IDs and uses the optional Home Assistant helper at `icon_resolver_url` to resolve them into Google Play icon URLs. The helper stores final icon URLs in `.storage/dihor_glass_cards_app_icons` for 30 days, so Google Play is not fetched on every dashboard refresh. If the helper is not installed or returns an error, the card falls back to `app_icons` or `default_app_icon`. If your integration shows an app name instead of a package ID, you can still use `app_package_ids`.
 
-PL: Resolver ikon ma limit 10 sekund na żądanie oraz 60 sekund przerwy po błędzie; ponawia po zmianie stanu HA lub odzyskaniu połączenia. Nie używaj adresu HTTP helpera, gdy Home Assistant jest otwarty przez HTTPS. Najlepiej użyć względnej ścieżki `/api/dihor-glass-cards/play-icon`.
+PL: Resolver ikon ma limit 10 sekund na żądanie oraz 60 sekund przerwy po błędzie; ponawia po upływie przerwy (także bez zmiany stanu HA) lub odzyskaniu połączenia, tylko gdy karta nadal wyświetla daną aplikację. Nie używaj adresu HTTP helpera, gdy Home Assistant jest otwarty przez HTTPS. Najlepiej użyć względnej ścieżki `/api/dihor-glass-cards/play-icon`.
 
-EN: Icon requests time out after 10 seconds, with a 60-second cooldown after failure; retries occur on subsequent HA updates or reconnection. Do not use an HTTP helper URL when Home Assistant is opened over HTTPS. Prefer the relative `/api/dihor-glass-cards/play-icon` path.
+EN: Icon requests time out after 10 seconds, with a 60-second cooldown after failure; retries occur after the cooldown (even without an HA update) or reconnection, only while the card still displays that app. Do not use an HTTP helper URL when Home Assistant is opened over HTTPS. Prefer the relative `/api/dihor-glass-cards/play-icon` path.
 
 PL: Helper do trybu `play_store` jest osobną integracją HACS: `dihor-ha-tv-remote-card-helper`. Dodaj repo jako custom repository typu `Integration`, zainstaluj, zrestartuj Home Assistant i dodaj `Dihor TV Remote Card Helper` w `Settings -> Devices & services`. Nie trzeba nic dopisywać do `configuration.yaml`.
 

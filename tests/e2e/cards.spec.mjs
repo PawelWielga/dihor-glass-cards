@@ -421,3 +421,56 @@ test('active color reaches the external label and survives CSS feature fallbacks
   await expect(button).toHaveCSS('background-color','rgb(209, 39, 141)');
   await expect(label).toHaveCSS('color','rgb(209, 39, 141)');
 });
+
+
+test('TV discards stale service failures and hides the inactive app', async ({page}) => {
+  const tv = page.locator('dihor-tv-remote-card');
+  await tv.evaluate(async card => {
+    const original = card.hass;
+    let rejectOld;
+    const old = new Promise((_, reject) => { rejectOld = reject; });
+    let calls = 0;
+    card.hass = {...original, callService: () => ++calls === 1 ? old : Promise.resolve()};
+    await card.updateComplete;
+    const up = card.shadowRoot.querySelector('button[aria-label="Volume up"]');
+    up.click();
+    up.click();
+    await Promise.resolve();
+    rejectOld(new Error('older request failed'));
+    await new Promise(resolve => setTimeout(resolve,0));
+    card.dataset.calls = String(calls);
+    await card.updateComplete;
+  });
+  await expect(tv).toHaveAttribute('data-calls','2');
+  await expect(tv.locator('.tv-remote-service-error')).toHaveCount(0);
+  await tv.evaluate(el => el.setConfig({
+    entity:'media_player.living_room_tv',
+    app_image_urls:{ Netflix:'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="10" height="10"%3E%3C/svg%3E' },
+    default_app_icon:'mdi:television'
+  }));
+  await expect(tv.locator('.tv-remote-app-image')).toHaveCount(1);
+  await setState(page,'media_player.living_room_tv','off');
+  await expect(tv.locator('.tv-remote-app-name')).toHaveText('Off');
+  await expect(tv.locator('.tv-remote-app-image')).toHaveCount(0);
+  await expect(tv.getByRole('button',{name:'Volume up'})).toBeDisabled();
+});
+
+test('explicit phone and battery stay stable when the person switches tracker', async ({page}) => {
+  const person = page.locator('dihor-person-card');
+  await person.evaluate(el => el.setConfig({
+    entity:'person.tomek', phone_entity:'device_tracker.test_android',
+    battery_entity:'sensor.test_android_battery', battery_charging_entity:'binary_sensor.test_android_charging'
+  }));
+  await setState(page,'device_tracker.test_android','home',{friendly_name:'Test Android', manufacturer:'Samsung', battery_level:41});
+  await setState(page,'sensor.test_android_battery','42');
+  await setState(page,'binary_sensor.test_android_charging','on');
+  await setState(page,'device_tracker.test_router','home',{friendly_name:'Router'});
+  await setState(page,'person.tomek','home',{source:'device_tracker.test_router'});
+  await expect(person.locator('.person-phone-name')).toHaveText('Test Android');
+  await expect(person.locator('.person-phone-battery')).toContainText('42%');
+  await expect(person.locator('.person-phone-battery')).toHaveClass(/is-charging/);
+  await setState(page,'sensor.test_android_battery','unavailable');
+  await expect(person.locator('.person-phone-battery')).toContainText('41%');
+  await setState(page,'binary_sensor.test_android_charging','off');
+  await expect(person.locator('.person-phone-battery')).not.toHaveClass(/is-charging/);
+});
