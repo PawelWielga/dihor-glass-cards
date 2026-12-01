@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a release after all checks pass (main only)
+        type: boolean
+        default: false
+        required: false
 
 permissions:
   contents: read
@@ -53,7 +59,7 @@ jobs:
           comment: false
 
   release:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
     needs: [build, validate-hacs]
     runs-on: ubuntu-latest
     permissions:
