@@ -203,3 +203,23 @@ EN: Dependabot checks GitHub Actions updates monthly, with at most three open PR
 PL: Po zielonym buildzie CI pobierz artefakt `dihor-test-bundle-<sha>` z podsumowania Actions. ZIP zawiera pojedynczy JS, SHA256SUMS, commit.txt i wersję metadanych. To build testowy, nie GitHub Release ani aktualizacja HACS. Najbezpieczniej użyć odrębnej instancji HA, testowego dashboardu i kopii konfiguracji. Zweryfikuj SHA-256, umieść JS w katalogu `www/dihor-test/`, dodaj resource typu module `/local/dihor-test/dihor-glass-cards.js?v=<sha>` i upewnij się, że oficjalny resource nie jest ładowany w tej instancji podczas testu (obie wersje rejestrują te same custom elements). Odśwież frontend. Sprawdź cztery karty, stan zewnętrzny, gesty, widoczność, motywy, orientację i układ; wynik zapisz w #66 z wersją HA, HACS, systemu i SHA. Po teście usuń resource testowy i przywróć oficjalny resource; nie nadpisuj pliku zarządzanego przez HACS. Instalację, aktualizację i rollback HACS testuj osobno na wydanych wersjach.
 
 EN: After the CI build passes, download the `dihor-test-bundle-<sha>` artifact from Actions. The ZIP includes the JS, SHA256SUMS, commit.txt and version metadata. This is a test build, not a GitHub Release or HACS update. Prefer an isolated HA instance, a test dashboard and a configuration backup. Verify SHA-256, put the JS in `www/dihor-test/`, add a module resource `/local/dihor-test/dihor-glass-cards.js?v=<sha>` and make sure the official resource is not loaded in that instance during testing (both versions register the same custom elements). Reload the frontend. Test all four cards, external state, gestures, visibility, themes, orientation and layout; record results in #66 with HA, HACS, OS versions and SHA. Remove the test resource and restore the official resource afterwards; do not overwrite the HACS-managed file. Test HACS installation, upgrade and rollback separately using published releases.
+
+### Protokół akceptacji / Acceptance record
+
+PL: `commit.txt` identyfikuje faktycznie zbudowane drzewo (w PR zwykle syntetyczny merge GitHuba), `source-commit.txt` wskazuje commit gałęzi źródłowej, a `base-commit.txt` podstawę PR (pusty poza PR). Metadane wersji pozostają wersją package.json, a nie deklaracją opublikowanego wydania. Weryfikuj archiwum z konkretnego zielonego przebiegu, nie samą nazwę wersji.
+
+EN: `commit.txt` identifies the checked-out tree (usually GitHub's synthetic merge in a PR), `source-commit.txt` identifies the source branch commit, and `base-commit.txt` identifies the PR base (empty outside PRs). Version metadata reflects package.json, not a published release. Use the artifact from a specific passing run rather than relying on the version label.
+
+Report results in #66 using the following table. Do not mark a row as passed based on emulation alone. Record N/A if a test is not applicable, with a reason.
+
+| Check / Kontrola | Desktop HA | Android app | iPhone app / Safari |
+| --- | --- | --- | --- |
+| Toggle ON/OFF, external change, hold/double tap | | | |
+| Person avatar, battery, changing tracker, reconnect | | | |
+| Minecraft Online/Offline/Unknown | | | |
+| TV power/mute, icon fallback, service failure | | | |
+| Light/dark, reduced motion, focus where applicable | | | |
+| Sections/Masonry, narrow cards, landscape | | | |
+| Local/remote HA connection and return from background | | | |
+
+Record HA version, HACS version, OS/browser/app version, source/checkout SHA, and observations. Separately record HACS install/upgrade/rollback and manual CI/Pages workflow results. Keep actual device checks open until performed.

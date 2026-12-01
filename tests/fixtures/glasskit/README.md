@@ -25,3 +25,24 @@ Retain local CSS by default until the experiment and manual checks support a
 change. GlassKit's CSS primary gradient uses color-mix-derived tokens and its
 primary/secondary hover rules are unconditional; a selective integration still
 needs HA token mapping, fallback and touch/reduced-motion adapters.
+
+## Decision (2026-12-01)
+
+Keep the local CSS. The prototype passed all six checks across the three
+Playwright profiles in [CI run 46666379114](https://github.com/PawelWielga/dihor-glass-cards/actions/runs/46666379114).
+
+| Diagnostic | Local CSS | GlassKit overlay |
+| --- | ---: | ---: |
+| Raw CSS | 5682 B | 6915 B |
+| Gzip CSS | 1401 B | 1876 B |
+| Desktop Chromium median | 4.6 ms | 4.4 ms |
+| Android Chromium median | 3.0 ms | 3.7 ms |
+| iOS WebKit median | 4.0 ms | 4.0 ms |
+
+The candidate is an overlay, not a replacement, so its sizes are not a measured
+production bundle delta. Timing is a small CI diagnostic of updates/layout,
+not GPU rendering or real-device performance. There is no demonstrated gain
+that justifies adding an adapter and a new runtime dependency. The test fixture
+remains reproducible and MIT-attributed. Physical HA testing of the retained
+local styles remains #66; no claims about physical iOS compatibility are made.
+Revisit adoption only if there is a specific limitation that the library solves.

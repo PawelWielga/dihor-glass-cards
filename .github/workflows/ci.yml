@@ -40,13 +40,18 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
       - name: Stage validated test bundle
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
         run: |
           stage="$RUNNER_TEMP/dihor-test-bundle"
           mkdir -p "$stage"
           cp dist/dihor-glass-cards.js "$stage/"
           cp docs/version.json "$stage/"
           git rev-parse HEAD > "$stage/commit.txt"
-          (cd "$stage" && sha256sum dihor-glass-cards.js > SHA256SUMS)
+          printf '%s\n' "$SOURCE_SHA" > "$stage/source-commit.txt"
+          printf '%s\n' "$BASE_SHA" > "$stage/base-commit.txt"
+          (cd "$stage" && sha256sum dihor-glass-cards.js > SHA256SUMS && sha256sum -c SHA256SUMS)
       - name: Upload test bundle (not a release)
         uses: actions/upload-artifact@v4
         with:
