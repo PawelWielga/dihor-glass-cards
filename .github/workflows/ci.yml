@@ -52,6 +52,8 @@ jobs:
   validate-hacs:
     runs-on: ubuntu-latest
     steps:
+      # Follow the official HACS validator, which uses the upstream :main image.
+      # Its release checks target the published release; build/check-release validates this SHA.
       - name: HACS validation
         uses: hacs/action@main
         with:
