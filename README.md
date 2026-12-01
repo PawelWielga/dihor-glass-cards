@@ -46,14 +46,14 @@ EN: The `custom:dihor-clock-card` card has been discontinued. Before upgrading t
 
 PL:
 1. Otwórz HACS w Home Assistant.
-2. Wejdź w `Integrations` lub `Frontend`, zależnie od widoku HACS.
+2. Otwórz menu `Custom repositories` w HACS.
 3. Dodaj to repozytorium jako custom repository typu `Dashboard`.
 4. Zainstaluj `dihor-glass-cards`.
 5. Odśwież Home Assistant albo wyczyść cache przeglądarki, jeśli karta nie pojawi się od razu.
 
 EN:
 1. Open HACS in Home Assistant.
-2. Go to `Integrations` or `Frontend`, depending on your HACS view.
+2. Open the `Custom repositories` menu in HACS.
 3. Add this repository as a `Dashboard` custom repository.
 4. Install `dihor-glass-cards`.
 5. Refresh Home Assistant or clear the browser cache if the card does not appear immediately.
@@ -182,4 +182,4 @@ EN: Technical information, commands, project structure, and release flow are in 
 
 ## License
 
-MIT
+[MIT](LICENSE)

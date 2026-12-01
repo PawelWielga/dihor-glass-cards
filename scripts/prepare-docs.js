@@ -45,7 +45,7 @@ if (fs.existsSync(distFile)) {
   fs.copyFileSync(distFile, targetFile);
   console.log('Copied dist/dihor-glass-cards.js -> docs/');
 } else {
-  console.warn("dist/dihor-glass-cards.js not found. Run 'npm run build' first.");
+  throw new Error("dist/dihor-glass-cards.js not found. Run 'npm run build' first.");
 }
 
 const manifestPath = path.join(cardsSourceDir, 'cards-docs.json');
@@ -74,18 +74,18 @@ for (const card of manifest) {
     fs.copyFileSync(sourceCss, targetCss);
     console.log(`Copied ${sourceCss} -> ${targetCss}`);
   } else {
-    console.warn(`Missing card preview css: ${sourceCss}`);
+    throw new Error(`Missing card preview css: ${sourceCss}`);
   }
 }
 
-for (const styleName of ['theme.css', 'core.css', 'font.css']) {
+for (const styleName of ['theme.css', 'core.css']) {
   const sourcePath = path.join(sharedStylesDir, styleName);
   const targetPath = path.join(cardsTargetDir, styleName);
   if (fs.existsSync(sourcePath)) {
     fs.copyFileSync(sourcePath, targetPath);
     console.log(`Copied ${sourcePath} -> ${targetPath}`);
   } else {
-    console.warn(`Missing shared style: ${sourcePath}`);
+    throw new Error(`Missing shared style: ${sourcePath}`);
   }
 }
 

@@ -1,6 +1,5 @@
 import './shared/styles/theme.css';
 import './shared/styles/core.css';
-import './shared/styles/font.css';
 
 import './cards/person/dihor-person-card';
 import './cards/minecraft/dihor-minecraft-card';

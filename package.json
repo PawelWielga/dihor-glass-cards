@@ -8,7 +8,9 @@
     "preview": "npx serve docs",
     "dev": "npm run prepare-docs && npm run preview",
     "semantic-release": "semantic-release",
-    "lint": "eslint \"src/**/*.{ts,js}\" --quiet"
+    "lint": "eslint \"src/**/*.{ts,js}\"",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.mjs",
+    "check-release": "node scripts/check-release.js"
   },
   "devDependencies": {
     "@rollup/plugin-node-resolve": "^16.0.1",
@@ -35,5 +37,6 @@
   },
   "dependencies": {
     "lit": "^3.3.2"
-  }
+  },
+  "license": "MIT"
 }

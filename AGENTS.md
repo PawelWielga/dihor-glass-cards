@@ -26,7 +26,6 @@ Podstawowe zasady pracy agentów w repozytorium `dihor-glass-cards`.
 - Globalne style:
   - `src/shared/styles/theme.css`
   - `src/shared/styles/core.css`
-  - `src/shared/styles/font.css`
 - Karty:
   - `src/cards/minecraft/dihor-minecraft-card.ts`
   - `src/cards/person/dihor-person-card.ts`
@@ -62,6 +61,8 @@ Podstawowe zasady pracy agentów w repozytorium `dihor-glass-cards`.
 ## 6) Komendy projektu
 - Instalacja zależności: `npm install`.
 - Lint: `npm run lint`.
+- Testy logiki: `npm test`.
+- Walidacja wydania: `npm run check-release`.
 - Build runtime: `npm run build`.
 - Przygotowanie docs: `npm run prepare-docs`.
 - Walidacja assets docs: `npm run check-docs-manifest`.

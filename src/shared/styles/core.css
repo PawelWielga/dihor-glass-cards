@@ -4,7 +4,7 @@
   height: 100%;
   min-width: 0;
   min-height: 0;
-  font-family: var(--primary-font-family, 'Inter', sans-serif);
+  font-family: var(--primary-font-family, system-ui, sans-serif);
   color: var(--dihor-title-color);
   box-sizing: border-box;
 }

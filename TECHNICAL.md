@@ -17,6 +17,7 @@ EN: This file is for people developing the `dihor-glass-cards` package.
 PL:
 - `npm install` - instaluje zależności.
 - `npm run lint` - sprawdza kod TypeScript/JavaScript przez ESLint.
+- `npm test` - uruchamia testy regresji logiki bez dodatkowych zależności.
 - `npx tsc --noEmit` - sprawdza typy.
 - `npm run build` - buduje `dist/dihor-glass-cards.js`.
 - `npm run prepare-docs` - kopiuje bundle i assety preview do `docs/`.
@@ -26,6 +27,7 @@ PL:
 EN:
 - `npm install` - installs dependencies.
 - `npm run lint` - checks TypeScript/JavaScript with ESLint.
+- `npm test` - runs dependency-free logic regression tests.
 - `npx tsc --noEmit` - checks types.
 - `npm run build` - builds `dist/dihor-glass-cards.js`.
 - `npm run prepare-docs` - copies the bundle and preview assets into `docs/`.
@@ -114,6 +116,10 @@ EN:
 - GitHub Pages publishes the contents of `docs/`.
 - `npm run prepare-docs` should run after `npm run build`.
 
+PL: Publikowanie jest wykonywane wyłącznie z `main` po pomyślnej walidacji CI i HACS. `npm run check-release` sprawdza wersje manifestów oraz identyczność bundle dist/preview. GitHub Pages używa zatwierdzonego tagu i porównuje plik z assetem wydania. W ustawieniach repozytorium należy włączyć Pages > Source: GitHub Actions i ustawić topics (np. home-assistant, hacs, lovelace, custom-cards). Nie publikuj ręcznie niezwalidowanego wydania.
+
+EN: Publishing runs only on `main` after CI and HACS validation pass. `npm run check-release` verifies manifest versions and identical dist/preview bundles. GitHub Pages uses the validated release tag and compares the bundle with the release asset. In repository settings, enable Pages > Source: GitHub Actions and set topics (e.g. home-assistant, hacs, lovelace, custom-cards). Do not manually publish an unvalidated release.
+
 ## Verification / Weryfikacja
 
 PL: Przed zmianą runtime, manifestów lub preview uruchom:
@@ -122,10 +128,12 @@ EN: Before changing runtime code, manifests, or preview assets, run:
 
 ```powershell
 npm run lint
+npm test
 npx tsc --noEmit
 npm run build
 npm run prepare-docs
 npm run check-docs-manifest
+npm run check-release
 ```
 
 ## Dependency Audit / Audyt Zależności
