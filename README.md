@@ -108,7 +108,7 @@ show_name: true
 show_state: true
 show_phone: true
 show_battery: true
-show_badge: true
+presence_style: text
 show_last_changed: false
 tap_action:
   action: more-info
@@ -125,6 +125,10 @@ EN: The card displays the latest value reported by Home Assistant, not a live re
 PL: `phone_icon` pozwala recznie wymusic ikone telefonu, na przyklad `android`, `iphone`, `mdi:cellphone` albo `mdi:tablet`. Gdy pole jest puste, karta probuje wykryc typ telefonu automatycznie.
 
 EN: `phone_icon` lets you manually force the phone icon, for example `android`, `iphone`, `mdi:cellphone`, or `mdi:tablet`. When it is empty, the card tries to detect the phone type automatically.
+
+PL: `presence_style` domyślnie ma wartość `text`; opcje `chip`, `ring` i `chip_and_ring` wyróżniają obecność. `show_state: false` ukrywa tekst i pierścień. Opcjonalna mapa YAML `presence_colors` przyjmuje klucze `home`, `away`, `zone`, `unavailable` z kolorami CSS. Dawne, nieobsługiwane `show_badge` pozostaje ignorowane. Progi baterii: `battery_low_threshold: 30`, `battery_critical_threshold: 15` (kolor poniżej progu, ładowanie ma pierwszeństwo); opcjonalne `battery_low_color` i `battery_critical_color`. Nazwa telefonu ma własne kontrastowe tło i tokeny CSS `--dihor-person-phone-name-color`, `--dihor-person-phone-name-bg`.
+
+EN: `presence_style` defaults to `text`; `chip`, `ring` and `chip_and_ring` highlight presence. `show_state: false` hides the label and ring. Optional YAML map `presence_colors` accepts CSS colors for `home`, `away`, `zone`, `unavailable`. The previously unsupported `show_badge` remains ignored. Battery thresholds: `battery_low_threshold: 30`, `battery_critical_threshold: 15` (color below the threshold, charging takes precedence); optional `battery_low_color` and `battery_critical_color`. The phone name has its own contrasting background and CSS tokens `--dihor-person-phone-name-color`, `--dihor-person-phone-name-bg`.
 
 ### TV Remote
 

@@ -474,3 +474,45 @@ test('explicit phone and battery stay stable when the person switches tracker', 
   await setState(page,'binary_sensor.test_android_charging','off');
   await expect(person.locator('.person-phone-battery')).not.toHaveClass(/is-charging/);
 });
+
+test('Person presence chip and ring respect state visibility', async ({page}) => {
+  const person = page.locator('dihor-person-card');
+  await person.evaluate(el => el.setConfig({entity:'person.tomek', presence_style:'chip_and_ring', presence_colors:{away:'#aabbcc'}}));
+  await setState(page,'person.tomek','not_home');
+  await expect(person.locator('.person-location.presence-chip')).toHaveText('Away');
+  await expect(person.locator('.person-avatar-wrap')).toHaveClass(/has-presence-ring/);
+  await expect(person.locator('.person-avatar-wrap')).toHaveCSS('position','relative');
+  await expect.poll(() => person.locator('.person-avatar-wrap').evaluate(el => getComputedStyle(el,'::after').borderTopColor)).toBe('rgb(170, 187, 204)');
+  await setState(page,'person.tomek','Work');
+  await expect(person.locator('.person-location')).toHaveText('Work');
+  await person.evaluate(el => el.setConfig({entity:'person.tomek', presence_style:'chip_and_ring', show_state:false}));
+  await expect(person.locator('.person-location')).toHaveCount(0);
+  await expect(person.locator('.person-avatar-wrap')).not.toHaveClass(/has-presence-ring/);
+});
+
+test('Person battery warning thresholds apply to both layouts and charging takes precedence', async ({page}) => {
+  const person = page.locator('dihor-person-card');
+  const config = {entity:'person.tomek', phone_entity:'device_tracker.tomek_iphone', battery_entity:'sensor.tomek_iphone_battery_level', battery_charging_entity:'sensor.tomek_iphone_battery_state'};
+  await person.evaluate((el, config) => el.setConfig(config),config);
+  await setState(page,'sensor.tomek_iphone_battery_state','Not Charging');
+  const battery = person.locator('.person-phone-battery');
+  for (const [value, expected] of [['72',''],['30',''],['25','is-battery-low'],['15','is-battery-low'],['10','is-battery-critical'],['0','is-battery-critical']]) {
+    await setState(page,'sensor.tomek_iphone_battery_level',value);
+    await expect(battery).toContainText(value+'%');
+    if (expected) await expect(battery).toHaveClass(new RegExp(expected));
+    else await expect(battery).not.toHaveClass(/is-battery-(low|critical)/);
+  }
+  await setState(page,'sensor.tomek_iphone_battery_state','Charging');
+  await expect(battery).toHaveClass(/is-charging/);
+  await expect(battery).not.toHaveClass(/is-battery-(low|critical)/);
+  await person.evaluate((el, config) => el.setConfig({...config, show_phone:false, battery_critical_threshold:20, battery_low_threshold:40}),config);
+  await setState(page,'sensor.tomek_iphone_battery_state','Not Charging');
+  await setState(page,'sensor.tomek_iphone_battery_level','19');
+  await expect(person.locator('.person-battery')).toHaveClass(/is-battery-critical/);
+});
+
+test('Phone name uses independent readable foreground and opaque background', async ({page}) => {
+  const name = page.locator('dihor-person-card').locator('.person-phone-name');
+  await expect(name).toHaveCSS('color','rgb(248, 250, 252)');
+  await expect(name).toHaveCSS('background-color','rgb(38, 50, 56)');
+});

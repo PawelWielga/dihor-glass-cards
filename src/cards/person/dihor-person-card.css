@@ -166,6 +166,11 @@
 
 .person-phone-name {
   flex: 0 1 auto;
+  color: var(--dihor-person-phone-name-color, #f8fafc);
+  background: var(--dihor-person-phone-name-bg, #263238);
+  border-radius: 4px;
+  padding: 1px 4px;
+  box-sizing: border-box;
 }
 
 .person-phone-battery {
@@ -257,4 +262,41 @@
     .person-phone-name { white-space: normal; overflow-wrap: anywhere; }
     .person-device-row { max-width: 100%; }
   }
+}
+
+/* Presence remains readable as text even when the optional ring is enabled. */
+.person-card.is-home { --dihor-person-ring-color: var(--dihor-badge-online-bg); }
+.person-card.is-away { --dihor-person-ring-color: #9e9e9e; }
+.person-card.is-zone { --dihor-person-ring-color: var(--dihor-badge-version-bg); }
+.person-card.is-unavailable { --dihor-person-ring-color: #9e9e9e; }
+
+.person-avatar-wrap.has-presence-ring::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border: 2px solid var(--dihor-person-presence-color, var(--dihor-person-ring-color));
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.person-location {
+  color: var(--dihor-person-presence-color, var(--dihor-person-status-color, var(--dihor-subtitle-color)));
+}
+
+.person-location.presence-chip {
+  box-sizing: border-box;
+  padding: 2px 6px;
+  border: 1px solid var(--dihor-person-presence-color, var(--dihor-person-ring-color));
+  border-radius: 999px;
+  color: #f8fafc;
+  background: #263238;
+}
+
+.person-phone-battery.is-battery-low,
+.person-battery.is-battery-low {
+  color: var(--dihor-person-battery-low-color, #ff9800);
+}
+.person-phone-battery.is-battery-critical,
+.person-battery.is-battery-critical {
+  color: var(--dihor-person-battery-critical-color, #f44336);
 }
