@@ -45,14 +45,6 @@
   height: 38px;
 }
 
-.tv-remote-app-fallback-icon {
-  display: none;
-}
-
-.tv-remote-app-fallback-icon.is-visible {
-  display: inline-flex;
-}
-
 .tv-remote-app-image {
   display: block;
   width: 38px;
@@ -235,4 +227,11 @@
     width: 30px;
     height: 30px;
   }
+}
+
+.tv-remote-service-error {
+  grid-column: 1 / -1;
+  color: var(--error-color, #db4437);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
 }
