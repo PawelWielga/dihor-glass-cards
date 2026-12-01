@@ -1,3 +1,10 @@
+## [4.6.2](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.6.1...v4.6.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* complete post-4.6.1 stabilization and regression coverage ([87679d5](https://github.com/PawelWielga/dihor-glass-cards/commit/87679d51ec0876f890de4951ad3ffa4796180dac)), closes [#45](https://github.com/PawelWielga/dihor-glass-cards/issues/45) [#48](https://github.com/PawelWielga/dihor-glass-cards/issues/48) [#53](https://github.com/PawelWielga/dihor-glass-cards/issues/53) [#54](https://github.com/PawelWielga/dihor-glass-cards/issues/54) [#56](https://github.com/PawelWielga/dihor-glass-cards/issues/56) [#61](https://github.com/PawelWielga/dihor-glass-cards/issues/61) [#62](https://github.com/PawelWielga/dihor-glass-cards/issues/62) [#64](https://github.com/PawelWielga/dihor-glass-cards/issues/64) [#65](https://github.com/PawelWielga/dihor-glass-cards/issues/65) [#68](https://github.com/PawelWielga/dihor-glass-cards/issues/68) [#72](https://github.com/PawelWielga/dihor-glass-cards/issues/72) [#75](https://github.com/PawelWielga/dihor-glass-cards/issues/75)
+
 ## [4.6.1](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.6.0...v4.6.1) (2026-12-01)
 
 
