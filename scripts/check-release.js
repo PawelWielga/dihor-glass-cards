@@ -16,6 +16,8 @@ assert.ok(read('LICENSE').toString('utf8').startsWith('MIT License\n'), 'LICENSE
 assert.equal(lock.version, pkg.version, 'package-lock version must match package.json');
 assert.equal(lock.packages[''].version, pkg.version, 'lockfile root version must match');
 assert.equal(version.version, pkg.version, 'preview version must match package.json');
+assert.equal(typeof manifest.name, 'string', 'HACS display name must be a string');
+assert.ok(manifest.name.trim(), 'HACS display name must not be empty');
 assert.equal(manifest.filename, pkg.name + '.js', 'HACS filename must match release asset');
 assert.equal(path.basename(manifest.filename), manifest.filename, 'Use a basename, not a path');
 const dist = read('dist/' + manifest.filename);
