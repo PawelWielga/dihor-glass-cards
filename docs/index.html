@@ -8,10 +8,10 @@
   <link rel="stylesheet" href="index.css" />
   <link rel="stylesheet" href="cards/theme.css" />
   <link rel="stylesheet" href="cards/core.css" />
-  <link rel="stylesheet" href="cards/clock/dihor-clock-card.css" />
   <link rel="stylesheet" href="cards/person/dihor-person-card.css" />
   <link rel="stylesheet" href="cards/toggle-button/dihor-toggle-button-card.css" />
   <link rel="stylesheet" href="cards/minecraft/dihor-minecraft-card.css" />
+  <link rel="stylesheet" href="cards/tv-remote/dihor-tv-remote-card.css" />
 
   <!-- Dodanie czcionki ROBOTO -->
   <link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet" />
@@ -26,6 +26,11 @@
     // Minimal Home Assistant icon shim for standalone docs preview.
     if (!customElements.get('ha-icon')) {
       class HaIcon extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode: 'open' });
+        }
+
         static get observedAttributes() {
           return ['icon'];
         }
@@ -50,7 +55,8 @@
             'mdi:battery-70': 'M16 20H6V4h10v16m2-13h1v10h-1v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3M8 17h6v-3H8v3m0-4h6v-3H8v3m0-4h6V6H8v3Z',
           };
           const path = paths[icon] || paths['mdi:toggle-switch'];
-          this.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="${path}"></path></svg>`;
+          // Keep the mock icon's children out of Lit's light-DOM template traversal.
+          this.shadowRoot.innerHTML = `<style>:host{display:inline-flex;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px)}svg{width:100%;height:100%;display:block}</style><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="${path}"></path></svg>`;
         }
       }
       customElements.define('ha-icon', HaIcon);
@@ -134,11 +140,11 @@
             W HACS dodajemy repozytorium frontendu, aby zainstalować komponenty.
           </p>
           <ol id="hacs-steps">
-            <li>Otwórz HACS i przejdź do zakładki Frontend.</li>
+            <li>Otwórz HACS i menu Custom repositories.</li>
             <li>
-              Dodaj nowe repozytorium <code>https://github.com/dihor/dihor-glass-cards</code>.
+              Dodaj nowe repozytorium <code>https://github.com/PawelWielga/dihor-glass-cards</code>.
             </li>
-            <li>Wybierz kategorię Frontend, zapisz i zainstaluj.</li>
+            <li>Wybierz kategorię Dashboard, zapisz i zainstaluj.</li>
           </ol>
           <p class="info-note" id="hacs-note">
             Po zainstalowaniu odśwież widok, aby zobaczyć karty po lewej.
@@ -177,9 +183,9 @@
         hacsDescription:
           'W HACS dodaj repozytorium frontendu, aby zainstalować komponenty.',
         hacsSteps: [
-          'Otwórz HACS i przejdź do zakładki Frontend.',
-          'Dodaj repozytorium https://github.com/dihor/dihor-glass-cards jako Frontend.',
-          'Zainstaluj je i zrestartuj Home Assistanta.',
+          'Otwórz HACS i menu Custom repositories.',
+          'Dodaj repozytorium https://github.com/PawelWielga/dihor-glass-cards jako Dashboard.',
+          'Zainstaluj je i odśwież Home Assistanta.',
         ],
         hacsNote: 'Po instalacji odśwież widok, aby zobaczyć karty po lewej.',
         yamlTitle: 'Konfiguracja YAML',
@@ -194,8 +200,8 @@
         hacsHeader: 'Install via HACS',
         hacsDescription: 'Add the frontend repository in HACS to install our cards.',
         hacsSteps: [
-          'Open HACS and switch to the Frontend section.',
-          'Add https://github.com/dihor/dihor-glass-cards as a custom repository (Frontend).',
+          'Open HACS and its Custom repositories menu.',
+          'Add https://github.com/PawelWielga/dihor-glass-cards as a custom repository (Dashboard).',
           'Install it and refresh Home Assistant.',
         ],
         hacsNote: 'After installation the mock dashboard will show the cards on the left.',
@@ -220,16 +226,6 @@
     let activeCard = null;
 
     const DEMO_CARDS = [
-      {
-        id: 'clock',
-        name: 'Zegar 24h',
-        usage: [
-          { key: 'type', value: 'custom:dihor-clock-card' },
-          { key: 'hour_format', value: '24' },
-          { key: 'show_seconds', value: false },
-          { key: 'size', value: 1 },
-        ],
-      },
       {
         id: 'person',
         name: 'Osoba',
@@ -306,10 +302,19 @@
           { key: 'entity_prefix', value: 'server_minecraft' },
         ],
       },
+      {
+        id: 'tv-remote',
+        name: 'TV Remote',
+        usage: [
+          { key: 'type', value: 'custom:dihor-tv-remote-card' },
+          { key: 'entity', value: 'media_player.living_room_tv' },
+          { key: 'app_icon_source', value: 'local' },
+        ],
+      },
     ];
 
     // --- MOCK HOME ASSISTANT OBJECT ---
-    const mockHass = {
+    let mockHass = {
       states: {
         "person.tomek": {
           state: "home",
@@ -351,6 +356,16 @@
           state: "off",
           attributes: { friendly_name: "Podlewanie" }
         },
+        "media_player.living_room_tv": {
+          state: "playing",
+          attributes: {
+            friendly_name: "Salon TV",
+            app_name: "Netflix",
+            is_volume_muted: false,
+            volume_level: 0.4,
+            supported_features: 1464
+          }
+        },
         // Minecraft Mock Data
         "server_minecraft_status": { state: "online" },
         "server_minecraft_world_message": { state: "Survival Server" },
@@ -362,17 +377,79 @@
       themes: {
         darkMode: false
       },
-      callService: async (domain, service, data) => {
-        console.log(`[MockHass] Call service: ${domain}.${service}`, data);
-      }
+      callService: mockCallService
     };
 
+    let failNextService = false;
+    const serviceCalls = [];
+    function publishMockHass() {
+      document.querySelectorAll('.dihor-card-live').forEach(el => { el.hass = mockHass; });
+    }
+
+    function setMockEntity(entityId, state, attributes = {}) {
+      const current = mockHass.states[entityId];
+      const next = {
+        ...current,
+        state,
+        last_changed: current?.state === state ? current.last_changed : new Date().toISOString(),
+        attributes: { ...current?.attributes, ...attributes }
+      };
+      mockHass = { ...mockHass, states: { ...mockHass.states, [entityId]: next } };
+      publishMockHass();
+    }
+
+    async function mockCallService(domain, service, data = {}) {
+      serviceCalls.push({ domain, service, data: { ...data } });
+      await new Promise(resolve => setTimeout(resolve, 100));
+      if (failNextService) {
+        failNextService = false;
+        throw new Error('Simulated service failure');
+      }
+      const entityId = data.entity_id;
+      const entity = mockHass.states[entityId];
+      if (!entity || ['unknown', 'unavailable'].includes(entity.state)) throw new Error('Unavailable entity');
+      if (service === 'toggle') setMockEntity(entityId, entity.state === 'on' ? 'off' : 'on');
+      else if (service === 'turn_on') setMockEntity(entityId, 'on');
+      else if (service === 'turn_off') setMockEntity(entityId, 'off');
+      else if (service === 'volume_mute') setMockEntity(entityId, entity.state, { is_volume_muted: data.is_volume_muted });
+      else if (['volume_up', 'volume_down'].includes(service)) {
+        const step = service === 'volume_up' ? 0.05 : -0.05;
+        setMockEntity(entityId, entity.state, { volume_level: Math.max(0, Math.min(1, (entity.attributes.volume_level || 0) + step)) });
+      } else if (['media_previous_track', 'media_next_track'].includes(service)) {
+        setMockEntity(entityId, entity.state, { app_name: entity.attributes.app_name === 'Netflix' ? 'YouTube' : 'Netflix' });
+      } else throw new Error('Unsupported mock service');
+    }
+
+    document.addEventListener('hass-action', async (event) => {
+      if (!event.target.closest?.('.dihor-card-live')) return;
+      const { config, action } = event.detail || {};
+      const actionConfig = config?.[action + '_action'];
+      if (!actionConfig || actionConfig.action === 'none') return;
+      try {
+        if (actionConfig.action === 'toggle') {
+          await mockCallService(config.entity.split('.')[0], 'toggle', { entity_id: config.entity });
+        } else if (actionConfig.action === 'more-info') {
+          console.info('[MockHass] More info:', config.entity);
+        } else if (['perform-action', 'call-service'].includes(actionConfig.action)) {
+          const [domain, service] = (actionConfig.perform_action || actionConfig.service || '').split('.');
+          if (domain && service) await mockCallService(domain, service, { entity_id: config.entity, ...actionConfig.data, ...actionConfig.service_data, ...actionConfig.target });
+        }
+      } catch (error) {
+        console.warn('[MockHass] Action failed:', error);
+      }
+    });
+
+    // Preview-only testing hooks; no real Home Assistant connection or credentials.
+    window.dihorPreview = Object.freeze({
+      setEntityState: setMockEntity,
+      failNextService: () => { failNextService = true; },
+      getState: id => mockHass.states[id],
+      getServiceCalls: () => serviceCalls.map(call => ({ ...call, data: { ...call.data } }))
+    });
+
     function updateMockTheme() {
-      mockHass.themes.darkMode = currentTheme === 'dark';
-      // Trigger update on all live cards
-      document.querySelectorAll('.dihor-card-live').forEach(el => {
-        if (el.hass) el.hass = { ...mockHass }; // Force update
-      });
+      mockHass = { ...mockHass, themes: { ...mockHass.themes, darkMode: currentTheme === 'dark' } };
+      publishMockHass();
     }
 
     function applyThemeToCards() {
@@ -400,7 +477,7 @@
         return translations[currentLang].yamlPlaceholder;
       }
       return card.usage
-        .map((line) => `${line.key}: ${line.value}`)
+        .map((line) => `${line.key}: ${typeof line.value === 'object' ? JSON.stringify(line.value) : line.value}`)
         .join('\n');
     }
 
@@ -410,7 +487,7 @@
       yamlOutputEl.textContent = text;
     }
 
-    function selectCard(card) {
+    function selectCard(card, scroll = true) {
       if (!card) return;
       const previous = document.querySelector('.phone-card.is-active');
       if (previous) {
@@ -421,7 +498,7 @@
       );
       if (current) {
         current.classList.add('is-active');
-        current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        if (scroll) current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
       activeCard = card;
       updateYamlOutput(card);
@@ -456,9 +533,8 @@
       try {
         const element = document.createElement(type);
         element.classList.add('dihor-card-live');
-        if (element.setConfig) {
-          element.setConfig(config);
-        }
+        if (typeof element.setConfig !== 'function') throw new Error(`Card not registered: ${type}`);
+        element.setConfig(config);
         element.hass = mockHass;
         return element;
       } catch (e) {
@@ -500,7 +576,7 @@
 
         cardElement.appendChild(previewContainer);
 
-        cardElement.addEventListener('click', () => selectCard(card));
+        cardElement.addEventListener('click', () => selectCard(card, false));
         phoneCardsContainer.appendChild(cardElement);
       });
       applyThemeToCards();
@@ -571,7 +647,6 @@
       setupLanguageToggle();
     });
   </script>
-  <script src="clock.js"></script>
 </body>
 
 </html>

@@ -1,47 +1,59 @@
-name: Deploy docs to GitHub Pages
+name: Deploy release preview
 
 on:
-  push:
-    branches: ["main"]
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published stable release tag, e.g. v5.0.0
+        type: string
+        required: true
 
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
 
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: true
+  group: github-pages
+  cancel-in-progress: false
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout
+      - name: Checkout release tag
         uses: actions/checkout@v4
-
-      - name: Use Node.js
-        uses: actions/setup-node@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build
-        run: npm run build
-
-      - name: Prepare docs
-        run: npm run prepare-docs
-
-      - name: Validate docs manifest
-        run: npm run check-docs-manifest
-
-      - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v4
+      - name: Verify exact release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          gh release view "$RELEASE_TAG" --json isDraft,isPrerelease --jq '(.isDraft or .isPrerelease) | not' | grep -qx true
+          mkdir -p "$RUNNER_TEMP/release-asset"
+          gh release download "$RELEASE_TAG" --pattern dihor-glass-cards.js --dir "$RUNNER_TEMP/release-asset"
+          cmp dist/dihor-glass-cards.js "$RUNNER_TEMP/release-asset/dihor-glass-cards.js"
+          test "v$(node -p "require('./package.json').version")" = "$RELEASE_TAG"
+      - run: npm run prepare-docs
+      - run: npm run check-docs-manifest
+      - run: npm run check-release
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./docs
-          publish_branch: gh-pages
-          user_name: 'github-actions[bot]'
-          user_email: '41898282+github-actions[bot]@users.noreply.github.com'
+          path: docs
+      - name: Deploy Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

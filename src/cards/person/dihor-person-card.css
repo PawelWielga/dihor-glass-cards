@@ -5,6 +5,7 @@
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .person-card:focus-visible {
@@ -215,16 +216,36 @@
   opacity: 0.82;
 }
 
-@media (max-width: 360px) {
-  .person-card {
-    --dihor-person-avatar-size: 58px;
+/* Respond to the actual Lovelace card width; viewport fallback for older engines. */
+@supports (container-type: inline-size) {
+  :host { container-type: inline-size; }
+  @container (max-width: 280px) {
+    .person-card {
+      --dihor-person-avatar-size: 48px;
+      --dihor-card-padding: 8px;
+      --dihor-content-gap: 6px;
+    }
+    .person-info-column {
+      gap: 4px;
+    }
+    .person-name { font-size: 1.1rem; }
+    .person-phone { gap: 3px; }
+    .person-device-row { max-width: 100%; }
   }
+}
 
-  .person-card-content {
-    grid-template-columns: var(--dihor-person-avatar-size) minmax(0, 1fr);
-  }
-
-  .person-device-row {
-    max-width: 100%;
+@supports not (container-type: inline-size) {
+  @media (max-width: 280px) {
+    .person-card {
+      --dihor-person-avatar-size: 48px;
+      --dihor-card-padding: 8px;
+      --dihor-content-gap: 6px;
+    }
+    .person-info-column {
+      gap: 4px;
+    }
+    .person-name { font-size: 1.1rem; }
+    .person-phone { gap: 3px; }
+    .person-device-row { max-width: 100%; }
   }
 }

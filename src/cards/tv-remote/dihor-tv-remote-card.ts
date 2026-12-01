@@ -1,6 +1,11 @@
 import { html, nothing, css, unsafeCSS } from 'lit';
+import { state } from 'lit/decorators.js';
+import { keyed } from 'lit/directives/keyed.js';
+import { isUnavailable } from '../../shared/entity-utils';
+import { callEntityService } from '../../shared/service-utils';
 import { BaseCardConfig, BaseDihorCard } from '../../shared/base-card';
 import { registerCustomCard } from '../../shared/custom-card-registry';
+import type { HassEntity, HassFormField } from '../../../types/home-assistant';
 import cardCssStr from './dihor-tv-remote-card.css';
 
 type TvRemoteButton = {
@@ -9,11 +14,6 @@ type TvRemoteButton = {
   disabled?: boolean;
   pressed?: boolean;
   action: () => void;
-};
-
-type EntityState = {
-  state: string;
-  attributes: Record<string, any>;
 };
 
 type AppIcon =
@@ -48,8 +48,57 @@ export interface TvRemoteCardConfig extends BaseCardConfig {
 
 export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
   private resolvedPlayStoreIcons = new Map<string, PlayStoreIconMetadata>();
-  private pendingPlayStoreIcons = new Set<string>();
-  private failedPlayStoreIcons = new Set<string>();
+  private pendingPlayStoreIcons = new Map<string, AbortController>();
+  private failedPlayStoreIcons = new Map<string, number>();
+  private resolverGeneration = 0;
+  @state() private failedImage?: string;
+  @state() private serviceError?: string;
+  private imageKey?: string;
+  private retryImages = () => {
+    this.failedPlayStoreIcons.clear();
+    this.failedImage = undefined;
+    this.requestUpdate();
+  };
+
+  connectedCallback() {
+    super.connectedCallback();
+    window.addEventListener('online', this.retryImages);
+    this.retryImages();
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener('online', this.retryImages);
+    this.cancelResolver();
+    super.disconnectedCallback();
+  }
+
+  private cancelResolver() {
+    this.resolverGeneration++;
+    for (const controller of this.pendingPlayStoreIcons.values()) controller.abort();
+    this.pendingPlayStoreIcons.clear();
+  }
+
+  protected willUpdate() {
+    const entity = this.hass?.states[this._config?.entity];
+    const icon = entity && this._config ? this.getAppIcon(this.getAppName(entity)) : undefined;
+    const key = icon?.type === 'image' ? icon.value : undefined;
+    if (this.imageKey !== key) {
+      this.imageKey = key;
+      this.failedImage = undefined;
+    }
+  }
+
+  protected updated() {
+    if (!this.isConnected || !this.hass || this._config?.app_icon_source !== 'play_store') return;
+    const entity = this.hass.states[this._config.entity];
+    if (!entity || isUnavailable(entity.state)) return;
+    const app = this.getAppName(entity);
+    const explicit = this.getMappedValue(app, this._config.app_image_urls);
+    const local = this.getMappedValue(app, this._config.app_icons);
+    if (explicit || (local && this.isImageUrl(local))) return;
+    const packageId = this.getPackageId(app);
+    if (packageId && !this.resolvedPlayStoreIcons.has(packageId)) void this.resolvePlayStoreIcon(packageId);
+  }
 
   static get styles() {
     return [
@@ -62,6 +111,11 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
 
   setConfig(config: TvRemoteCardConfig) {
     TvRemoteCard.validateConfig(config);
+    this.cancelResolver();
+    this.resolvedPlayStoreIcons.clear();
+    this.failedPlayStoreIcons.clear();
+    this.failedImage = undefined;
+    this.serviceError = undefined;
     super.setConfig(config);
   }
 
@@ -141,7 +195,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
           },
         },
       ],
-      computeLabel: (schema: any) => {
+      computeLabel: (schema: HassFormField) => {
         switch (schema.name) {
           case 'entity':
             return 'TV Entity';
@@ -158,7 +212,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
         }
         return undefined;
       },
-      computeHelper: (schema: any) => {
+      computeHelper: (schema: HassFormField) => {
         switch (schema.name) {
           case 'entity':
             return 'Media player entity to control';
@@ -202,16 +256,15 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
       `;
     }
 
-    const unavailable = this.isUnavailable(state);
-    const off = state.state === 'off';
-    const powerOff = off || unavailable;
+    const unavailable = isUnavailable(state.state);
+    const off = state.state === 'off' || state.state === 'standby';
     const name = this._config.name || state.attributes.friendly_name || this._config.entity;
     const showName = this._config.show_name ?? true;
     const appName = this.getAppName(state);
     const appIcon = this.getAppIcon(appName);
     const displayAppName = this.getDisplayAppName(appName);
-    const muted = Boolean(state.attributes.is_volume_muted);
-    const buttons = this.getButtons(unavailable, powerOff, muted);
+    const muted = state.attributes.is_volume_muted === true;
+    const buttons = this.getButtons(state, unavailable, off, muted);
 
     return html`
       <ha-card class="glass-card tv-remote-card ${unavailable ? 'is-unavailable' : ''}">
@@ -220,7 +273,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
           <div class="tv-remote-app">
             <div class="tv-remote-app-icon">${this.renderAppIcon(appIcon, appName)}</div>
             <div class="tv-remote-app-info">
-              <div class="tv-remote-app-name">${displayAppName || 'TV'}</div>
+              <div class="tv-remote-app-name">${unavailable ? 'Unavailable' : off ? 'Off' : displayAppName || 'TV'}</div>
               ${showName ? html`<div class="tv-remote-tv-name">${name}</div>` : nothing}
             </div>
           </div>
@@ -232,6 +285,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
                   type="button"
                   class="tv-remote-button ${button.pressed ? 'is-pressed' : ''}"
                   aria-label=${button.label}
+                  aria-pressed=${button.pressed === undefined ? nothing : String(button.pressed)}
                   ?disabled=${button.disabled}
                   @click=${button.action}
                 >
@@ -240,6 +294,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
               `
             )}
           </div>
+          ${this.serviceError ? html`<div class="tv-remote-service-error" role="status">${this.serviceError}</div>` : nothing}
         </div>
       </ha-card>
     `;
@@ -251,7 +306,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
 
   getGridOptions() {
     return {
-      rows: 2,
+      rows: 3,
       columns: 4,
       min_rows: 2,
       min_columns: 3,
@@ -259,37 +314,38 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
     };
   }
 
-  private getButtons(unavailable: boolean, off: boolean, muted: boolean): TvRemoteButton[] {
+  private getButtons(state: HassEntity, unavailable: boolean, off: boolean, muted: boolean): TvRemoteButton[] {
     const controlsDisabled = unavailable || off;
     const buttons: TvRemoteButton[] = [
       {
         icon: off ? 'mdi:power' : 'mdi:power-standby',
         label: off ? 'Turn TV on' : 'Turn TV off',
-        pressed: !off && !unavailable,
+        pressed: unavailable ? undefined : !off,
+        disabled: unavailable || !this.supportsService(state, off ? 'turn_on' : 'turn_off'),
         action: () => this.togglePower(off),
       },
       {
         icon: 'mdi:volume-minus',
         label: 'Volume down',
-        disabled: controlsDisabled,
+        disabled: controlsDisabled || !this.supportsService(state, 'volume_down'),
         action: () => this.callMediaPlayerService('volume_down'),
       },
       {
         icon: 'mdi:volume-plus',
         label: 'Volume up',
-        disabled: controlsDisabled,
+        disabled: controlsDisabled || !this.supportsService(state, 'volume_up'),
         action: () => this.callMediaPlayerService('volume_up'),
       },
       {
         icon: 'mdi:skip-previous',
         label: 'Previous program',
-        disabled: controlsDisabled,
+        disabled: controlsDisabled || !this.supportsService(state, 'media_previous_track'),
         action: () => this.callMediaPlayerService('media_previous_track'),
       },
       {
         icon: 'mdi:skip-next',
         label: 'Next program',
-        disabled: controlsDisabled,
+        disabled: controlsDisabled || !this.supportsService(state, 'media_next_track'),
         action: () => this.callMediaPlayerService('media_next_track'),
       },
     ];
@@ -298,8 +354,8 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
       buttons.push({
         icon: muted ? 'mdi:volume-off' : 'mdi:volume-mute',
         label: muted ? 'Unmute' : 'Mute',
-        disabled: controlsDisabled,
-        pressed: muted,
+        disabled: controlsDisabled || !this.supportsService(state, 'volume_mute'),
+        pressed: unavailable ? undefined : muted,
         action: () => this.toggleMute(muted),
       });
     }
@@ -317,16 +373,31 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
     });
   }
 
-  private callMediaPlayerService(service: string, serviceData: Record<string, any> = {}) {
-    if (!this._config?.entity || !this.hass) return;
-
-    this.hass.callService('media_player', service, {
-      entity_id: this._config.entity,
-      ...serviceData,
-    });
+  // Home Assistant MediaPlayerEntityFeature flags.
+  private supportsService(state: HassEntity, service: string) {
+    const flags: Record<string, number> = {
+      volume_mute: 8, media_previous_track: 16, media_next_track: 32,
+      turn_on: 128, turn_off: 256, volume_down: 1024, volume_up: 1024,
+    };
+    const features = state.attributes.supported_features;
+    const flag = flags[service];
+    return typeof features !== 'number' || flag === undefined || (features & flag) !== 0;
   }
 
-  private getAppName(state: EntityState) {
+  private async callMediaPlayerService(service: string, serviceData: Record<string, unknown> = {}) {
+    if (!this._config?.entity || !this.hass) return;
+    const entity = this._config.entity;
+    const current = this.hass.states[entity];
+    if (!current || isUnavailable(current.state) || !this.supportsService(current, service)) return;
+    this.serviceError = undefined;
+    const result = await callEntityService(this.hass, entity, 'media_player', service, serviceData);
+    if (!result.ok && result.reason === 'failed') {
+      console.warn('[dihor-tv-remote-card] Media player action failed', result.error);
+      if (this.isConnected && this._config.entity === entity) this.serviceError = 'TV command failed';
+    }
+  }
+
+  private getAppName(state: HassEntity) {
     const appName =
       state.attributes.app_name || state.attributes.source || state.attributes.media_title;
 
@@ -375,7 +446,6 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
         };
       }
 
-      this.resolvePlayStoreIcon(packageId);
     }
 
     return {
@@ -386,26 +456,16 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
 
   private renderAppIcon(appIcon: AppIcon, appName: string | undefined) {
     if (appIcon.type === 'image') {
-      return html`
-        <img
-          src="${appIcon.value}"
-          alt=${appName ? `${appName} icon` : 'TV app icon'}
-          class="tv-remote-app-image"
-          @error=${this.handleAppImageError}
-        />
-        <ha-icon class="tv-remote-app-fallback-icon" icon="${appIcon.fallbackIcon}"></ha-icon>
-      `;
+      const key = appIcon.value;
+      if (this.failedImage === key) return html`<ha-icon icon="${appIcon.fallbackIcon}"></ha-icon>`;
+      return keyed(key, html`
+        <img src="${key}" alt=${appName ? `${appName} icon` : 'TV app icon'}
+          class="tv-remote-app-image" @error=${(event: Event) => {
+            if ((event.currentTarget as HTMLImageElement).isConnected && this.imageKey === key) this.failedImage = key;
+          }} />
+      `);
     }
-
     return html`<ha-icon icon="${appIcon.value}"></ha-icon>`;
-  }
-
-  private handleAppImageError(event: Event) {
-    const image = event.currentTarget as HTMLImageElement;
-    const icon = image.nextElementSibling as HTMLElement | null;
-
-    image.style.display = 'none';
-    icon?.classList.add('is-visible');
   }
 
   private getMappedValue(appName: string | undefined, map: Record<string, string> | undefined) {
@@ -414,7 +474,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
     const normalizedAppName = appName.toLowerCase();
     const match = Object.entries(map).find(([name]) => name.toLowerCase() === normalizedAppName);
 
-    return match?.[1];
+    return typeof match?.[1] === 'string' ? match[1] : undefined;
   }
 
   private getMdiIcon(value: string | undefined) {
@@ -422,61 +482,49 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
   }
 
   private isImageUrl(value: string) {
-    return /^https?:\/\//i.test(value) || value.startsWith('data:image/');
+    return /^https?:\/\//i.test(value) || value.startsWith('data:image/') || /^\/(?!\/)/.test(value);
   }
 
   private async resolvePlayStoreIcon(packageId: string) {
-    if (this.pendingPlayStoreIcons.has(packageId) || this.failedPlayStoreIcons.has(packageId)) {
-      return;
-    }
+    if (this.pendingPlayStoreIcons.has(packageId)) return;
+    if ((this.failedPlayStoreIcons.get(packageId) ?? 0) > Date.now()) return;
 
-    this.pendingPlayStoreIcons.add(packageId);
+    const controller = new AbortController();
+    const generation = this.resolverGeneration;
+    this.pendingPlayStoreIcons.set(packageId, controller);
+    const current = () => this.isConnected && generation === this.resolverGeneration && !controller.signal.aborted;
 
     try {
       const resolverUrl = this._config.icon_resolver_url || '/api/dihor-glass-cards/play-icon';
       const url = new URL(resolverUrl, window.location.origin);
-
+      if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Unsupported resolver protocol');
       url.searchParams.set('package_id', packageId);
-
-      const data = await this.callIconResolver(url);
+      const data = await this.callIconResolver(url, controller.signal);
+      if (!current()) return;
       const iconUrl = typeof data.icon_url === 'string' ? data.icon_url : undefined;
       const appName = typeof data.app_name === 'string' ? data.app_name : undefined;
-
-      if (!iconUrl || !this.isImageUrl(iconUrl)) {
-        throw new Error('Icon resolver returned an invalid icon_url');
-      }
-
-      this.resolvedPlayStoreIcons.set(packageId, {
-        iconUrl,
-        appName,
-      });
+      if (!iconUrl || !this.isImageUrl(iconUrl)) throw new Error('Invalid icon URL');
+      this.resolvedPlayStoreIcons.set(packageId, { iconUrl, appName });
       this.failedPlayStoreIcons.delete(packageId);
       this.requestUpdate();
     } catch {
-      this.failedPlayStoreIcons.add(packageId);
+      if (current()) this.failedPlayStoreIcons.set(packageId, Date.now() + 60_000);
     } finally {
-      this.pendingPlayStoreIcons.delete(packageId);
+      if (this.pendingPlayStoreIcons.get(packageId) === controller) this.pendingPlayStoreIcons.delete(packageId);
     }
   }
 
-  private async callIconResolver(url: URL): Promise<{
+  private async callIconResolver(url: URL, signal: AbortSignal): Promise<{
     app_name?: unknown;
     icon_url?: unknown;
   }> {
-    if (this.hass.callApi && url.origin === window.location.origin) {
-      const apiPath = `${url.pathname.replace(/^\/api\//, '')}${url.search}`;
-      return this.hass.callApi<{ app_name?: unknown; icon_url?: unknown }>('GET', apiPath);
+    if (this.hass.callApi && url.origin === window.location.origin && url.pathname.startsWith('/api/')) {
+      // HA's callApi does not expose AbortSignal; obsolete results are discarded.
+      return this.hass.callApi<{ app_name?: unknown; icon_url?: unknown }>('GET', `${url.pathname.slice(5)}${url.search}`);
     }
-
-    const response = await fetch(url.toString(), {
-      credentials: 'same-origin',
-    });
-
-    if (!response.ok) {
-      throw new Error(`Icon resolver failed with ${response.status}`);
-    }
-
-    return response.json() as Promise<{ app_name?: unknown; icon_url?: unknown }>;
+    const response = await fetch(url.toString(), { credentials: 'same-origin', signal });
+    if (!response.ok) throw new Error(`Icon resolver failed with ${response.status}`);
+    return response.json();
   }
 
   private getDisplayAppName(appName: string | undefined) {
@@ -495,10 +543,6 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
 
   private isPackageId(value: string) {
     return /^[a-zA-Z][\w]*(?:\.[a-zA-Z][\w]*)+$/.test(value);
-  }
-
-  private isUnavailable(state: EntityState) {
-    return state.state === 'unavailable' || state.state === 'unknown';
   }
 
   private static validateConfig(config: TvRemoteCardConfig) {

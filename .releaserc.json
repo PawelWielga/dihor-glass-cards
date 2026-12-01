@@ -1,5 +1,7 @@
 {
-  "branches": ["main"],
+  "branches": [
+    "main"
+  ],
   "plugins": [
     "@semantic-release/commit-analyzer",
     "@semantic-release/release-notes-generator",
@@ -13,13 +15,20 @@
     [
       "@semantic-release/exec",
       {
-        "prepareCmd": "npm run build"
+        "prepareCmd": "npm run build && npm run prepare-docs && npm run check-docs-manifest && npm run check-release"
       }
     ],
     [
       "@semantic-release/git",
       {
-        "assets": ["package.json", "hacs.json", "CHANGELOG.md"],
+        "assets": [
+          "package.json",
+          "package-lock.json",
+          "hacs.json",
+          "CHANGELOG.md",
+          "dist/dihor-glass-cards.js",
+          "docs/dihor-glass-cards.js"
+        ],
         "message": "chore(release): ${nextRelease.version} [skip ci]"
       }
     ],

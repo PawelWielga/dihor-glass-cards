@@ -10,13 +10,9 @@ PL: `dihor-glass-cards` to paczka kart do Home Assistant w stylu glass. Dodaje k
 
 EN: `dihor-glass-cards` is a glass-style Home Assistant card package. It adds ready-to-use Lovelace cards that you can place on a dashboard without writing custom code.
 
+[Live preview / Podgląd na żywo](https://pawelwielga.github.io/dihor-glass-cards/)
+
 ## Co zawiera / What's Included
-
-### `dihor-clock-card`
-
-PL: Prosty, konfigurowalny zegar cyfrowy.
-
-EN: A simple configurable digital clock.
 
 ### `dihor-minecraft-card`
 
@@ -42,18 +38,24 @@ PL: Kompaktowy pilot TV dla encji `media_player` z ikoną aktualnej aplikacji.
 
 EN: A compact TV remote for a `media_player` entity with the current app icon.
 
+## Migracja po usunięciu zegara / Clock removal migration
+
+PL: Karta `custom:dihor-clock-card` została wycofana. Przed aktualizacją do wersji 4.6.1 usuń jej konfiguracje ze swoich dashboardów lub zastąp je wbudowanym zegarem Home Assistant, jeśli jest dostępny w Twojej wersji. Pozostałe karty nie wymagają migracji z tego powodu.
+
+EN: The `custom:dihor-clock-card` card has been discontinued. Before upgrading to version 4.6.1, remove its configurations from your dashboards or replace them with the built-in Home Assistant clock if available in your version. The other cards do not require migration because of this change.
+
 ## Instalacja przez HACS / HACS Installation
 
 PL:
 1. Otwórz HACS w Home Assistant.
-2. Wejdź w `Integrations` lub `Frontend`, zależnie od widoku HACS.
+2. Otwórz menu `Custom repositories` w HACS.
 3. Dodaj to repozytorium jako custom repository typu `Dashboard`.
 4. Zainstaluj `dihor-glass-cards`.
 5. Odśwież Home Assistant albo wyczyść cache przeglądarki, jeśli karta nie pojawi się od razu.
 
 EN:
 1. Open HACS in Home Assistant.
-2. Go to `Integrations` or `Frontend`, depending on your HACS view.
+2. Open the `Custom repositories` menu in HACS.
 3. Add this repository as a `Dashboard` custom repository.
 4. Install `dihor-glass-cards`.
 5. Refresh Home Assistant or clear the browser cache if the card does not appear immediately.
@@ -182,4 +184,4 @@ EN: Technical information, commands, project structure, and release flow are in 
 
 ## License
 
-MIT
+[MIT](LICENSE)

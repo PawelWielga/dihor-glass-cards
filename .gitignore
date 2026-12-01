@@ -6,3 +6,5 @@ cards
 !src/cards/
 !src/cards/cards-docs.json
 docs/version.json
+playwright-report/
+test-results/

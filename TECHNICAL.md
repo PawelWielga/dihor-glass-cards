@@ -10,7 +10,6 @@ EN: This file is for people developing the `dihor-glass-cards` package.
 - `TypeScript` - typed source code
 - `Rollup` - bundle build
 - `ESLint` - static checks
-- `Prettier` - source formatting
 - `Semantic Release` - release automation
 
 ## Development / Praca Deweloperska
@@ -18,8 +17,8 @@ EN: This file is for people developing the `dihor-glass-cards` package.
 PL:
 - `npm install` - instaluje zależności.
 - `npm run lint` - sprawdza kod TypeScript/JavaScript przez ESLint.
-- `npm run format:check` - sprawdza formatowanie Prettierem.
-- `npm run format` - formatuje pliki w `src/`.
+- `npm test` - uruchamia testy jednostkowe Vitest.
+- `npm run test:e2e` - uruchamia testy Playwright po build i prepare-docs (pierwszy raz: `npx playwright install chromium webkit`).
 - `npx tsc --noEmit` - sprawdza typy.
 - `npm run build` - buduje `dist/dihor-glass-cards.js`.
 - `npm run prepare-docs` - kopiuje bundle i assety preview do `docs/`.
@@ -29,8 +28,8 @@ PL:
 EN:
 - `npm install` - installs dependencies.
 - `npm run lint` - checks TypeScript/JavaScript with ESLint.
-- `npm run format:check` - checks formatting with Prettier.
-- `npm run format` - formats files in `src/`.
+- `npm test` - runs Vitest unit tests.
+- `npm run test:e2e` - runs Playwright tests after build and prepare-docs (first time: `npx playwright install chromium webkit`).
 - `npx tsc --noEmit` - checks types.
 - `npm run build` - builds `dist/dihor-glass-cards.js`.
 - `npm run prepare-docs` - copies the bundle and preview assets into `docs/`.
@@ -119,6 +118,10 @@ EN:
 - GitHub Pages publishes the contents of `docs/`.
 - `npm run prepare-docs` should run after `npm run build`.
 
+PL: Publikowanie jest wykonywane wyłącznie z `main` po pomyślnej walidacji CI i HACS. `npm run check-release` sprawdza wersje manifestów oraz identyczność bundle dist/preview. GitHub Pages używa zatwierdzonego tagu i porównuje plik z assetem wydania. W ustawieniach repozytorium należy włączyć Pages > Source: GitHub Actions i ustawić topics (np. home-assistant, hacs, lovelace, custom-cards). Nie publikuj ręcznie niezwalidowanego wydania.
+
+EN: Publishing runs only on `main` after CI and HACS validation pass. `npm run check-release` verifies manifest versions and identical dist/preview bundles. GitHub Pages uses the validated release tag and compares the bundle with the release asset. In repository settings, enable Pages > Source: GitHub Actions and set topics (e.g. home-assistant, hacs, lovelace, custom-cards). Do not manually publish an unvalidated release.
+
 ## Verification / Weryfikacja
 
 PL: Przed zmianą runtime, manifestów lub preview uruchom:
@@ -127,11 +130,14 @@ EN: Before changing runtime code, manifests, or preview assets, run:
 
 ```powershell
 npm run lint
-npm run format:check
+npm test
 npx tsc --noEmit
 npm run build
 npm run prepare-docs
 npm run check-docs-manifest
+npm run check-release
+npx playwright install chromium webkit
+npm run test:e2e
 ```
 
 ## Dependency Audit / Audyt Zależności
@@ -154,3 +160,9 @@ Use Conventional Commits:
 - `refactor:` internal changes without behavior changes
 - `chore:` maintenance changes
 - `BREAKING CHANGE:` major release trigger
+
+## Mobile manual verification / Ręczna weryfikacja mobilna
+
+PL: Playwright emuluje Chromium desktop/Android i WebKit touch. Nie zastępuje testu na fizycznym Android WebView oraz iOS WKWebView. Przed wydaniem sprawdź: OFF → ON → OFF, aktualizację z automatyzacji, przytrzymanie i scroll, wyciszenie TV, brak sieci i powrót aplikacji z tła, orientację i jasny/ciemny motyw oraz instalację HACS i rollback. Karta TV w wąskich kolumnach domyślnie zajmuje 3 wiersze Sections; istniejące konfiguracje z 2 wierszami nadal są akceptowane.
+
+EN: Playwright emulates desktop/Android Chromium and touch WebKit; it does not replace physical Android WebView and iOS WKWebView tests. Before release, check OFF → ON → OFF, automation-driven state updates, hold and scroll, TV mute, offline/reconnection and foreground/background, orientation and light/dark theme, and HACS installation/rollback. The TV card defaults to 3 Sections rows for narrow layouts; existing 2-row configurations are still accepted.

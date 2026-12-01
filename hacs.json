@@ -1,8 +1,4 @@
 {
-  "name": "dihor-glass-cards",
-  "filename": "dist/dihor-glass-cards.js",
-  "content_in_root": false,
-  "type": "module",
-  "render_readme": true,
-  "description": "Glass-style custom cards for Home Assistant"
+  "name": "Dihor Glass Cards",
+  "filename": "dihor-glass-cards.js"
 }

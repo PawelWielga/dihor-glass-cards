@@ -1,14 +1,10 @@
 import { html, css, unsafeCSS } from 'lit';
 import { BaseCardConfig, BaseDihorCard } from '../../shared/base-card';
 import { registerCustomCard } from '../../shared/custom-card-registry';
+import type { HassFormField } from '../../../types/home-assistant';
 
-// Import CSS as string (handled by rollup-plugin-string)
-import coreCss from '../../shared/styles/core.css';
+import { availableText, minecraftStatus, nonNegativeNumber } from '../../shared/entity-utils';
 import cardCssStr from './dihor-minecraft-card.css';
-
-// We will inline the HTML template logic into render() instead of importing the HTML file
-// to take full advantage of Lit's binding capabilities.
-// import htmlTemplate from "./dihor-minecraft-card.html";
 
 export interface MinecraftCardConfig extends BaseCardConfig {
   title?: string;
@@ -21,9 +17,6 @@ export class MinecraftCard extends BaseDihorCard<MinecraftCardConfig> {
       super.styles,
       css`
         ${unsafeCSS(cardCssStr)}
-      `,
-      css`
-        ${unsafeCSS(coreCss)}
       `,
     ];
   }
@@ -67,12 +60,12 @@ export class MinecraftCard extends BaseDihorCard<MinecraftCardConfig> {
           },
         },
       ],
-      computeLabel: (schema: any) => {
+      computeLabel: (schema: HassFormField) => {
         if (schema.name === 'entity_prefix') return 'Entity Prefix';
         if (schema.name === 'title') return 'Card Title';
         return undefined;
       },
-      computeHelper: (schema: any) => {
+      computeHelper: (schema: HassFormField) => {
         if (schema.name === 'entity_prefix') {
           return "Prefix for Minecraft sensor entities (e.g., 'minecraft_server' for sensor.minecraft_server_status)";
         }
@@ -116,25 +109,18 @@ export class MinecraftCard extends BaseDihorCard<MinecraftCardConfig> {
       );
     };
 
-    // Data gathering
-    const status = getState('_status').toLowerCase();
-    const isOffline = status === 'unavailable' || status === 'offline' || status === '0';
-
-    // If we want to strictly follow the old HTML structure:
-    // It seems the old HTML was quite static and used IDs to update content.
-    // We should recreate that structure but with bindings.
-
-    const worldMessage = isOffline ? '' : getState('_world_message');
-    const version = isOffline ? '0.0.0' : getState('_version');
-    const playersOnline = isOffline ? '0' : getState('_players_online');
-    const playersMax = isOffline ? '0' : getState('_players_max');
-    const latencyRaw = isOffline ? '0' : getState('_latency');
-    const latency = latencyRaw.split('.')[0];
-    const statusText = isOffline ? 'Offline' : 'Online';
-    const statusClass = isOffline ? 'dihor-badge-offline' : 'dihor-badge-online';
+    const status = minecraftStatus(getState('_status'));
+    const online = status === 'online';
+    const worldMessage = online ? availableText(getState('_world_message')) ?? '—' : '—';
+    const version = online ? availableText(getState('_version')) ?? '—' : '—';
+    const playersOnline = online ? nonNegativeNumber(getState('_players_online')) : undefined;
+    const playersMax = online ? nonNegativeNumber(getState('_players_max')) : undefined;
+    const latency = online ? nonNegativeNumber(getState('_latency')) : undefined;
+    const statusText = online ? 'Online' : status === 'offline' ? 'Offline' : 'Unknown';
+    const statusClass = online ? 'dihor-badge-online' : status === 'offline' ? 'dihor-badge-offline' : 'dihor-badge-unknown';
     const title = this._config.title || 'Minecraft Server';
-    const playersText = `${playersOnline} / ${playersMax}`;
-    const latencyText = `${latency} ms`;
+    const playersText = `${playersOnline ?? '—'} / ${playersMax ?? '—'}`;
+    const latencyText = latency === undefined ? '—' : `${Math.round(latency)} ms`;
 
     return html`
       <ha-card class="dihor-card glass-card">

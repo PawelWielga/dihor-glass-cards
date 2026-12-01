@@ -26,12 +26,11 @@ Podstawowe zasady pracy agentów w repozytorium `dihor-glass-cards`.
 - Globalne style:
   - `src/shared/styles/theme.css`
   - `src/shared/styles/core.css`
-  - `src/shared/styles/font.css`
 - Karty:
-  - `src/cards/clock/dihor-clock-card.ts`
   - `src/cards/minecraft/dihor-minecraft-card.ts`
   - `src/cards/person/dihor-person-card.ts`
   - `src/cards/toggle-button/dihor-toggle-button-card.ts`
+  - `src/cards/tv-remote/dihor-tv-remote-card.ts`
 - Manifest preview/docs: `src/cards/cards-docs.json`.
 - Skrypty operacyjne: `scripts/*`.
 
@@ -62,12 +61,14 @@ Podstawowe zasady pracy agentów w repozytorium `dihor-glass-cards`.
 ## 6) Komendy projektu
 - Instalacja zależności: `npm install`.
 - Lint: `npm run lint`.
+- Testy logiki (Vitest): `npm test`.
+- Testy przeglądarkowe (Playwright): `npm run test:e2e` po build/prepare-docs.
+- Walidacja wydania: `npm run check-release`.
 - Build runtime: `npm run build`.
 - Przygotowanie docs: `npm run prepare-docs`.
 - Walidacja assets docs: `npm run check-docs-manifest`.
 - Lokalny preview: `npm run preview`.
 - Dev preview: `npm run dev`.
-- Formatowanie kodu: `npm run format`.
 
 ## 7) Standard weryfikacji zmian
 Po zmianach uruchom, jeśli dotyczy:

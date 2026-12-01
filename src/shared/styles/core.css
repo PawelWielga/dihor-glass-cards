@@ -4,7 +4,7 @@
   height: 100%;
   min-width: 0;
   min-height: 0;
-  font-family: var(--primary-font-family, 'Inter', sans-serif);
+  font-family: var(--primary-font-family, system-ui, sans-serif);
   color: var(--dihor-title-color);
   box-sizing: border-box;
 }
@@ -21,22 +21,12 @@ ha-card {
 
 .dihor-card {
   margin: 0;
-  width: 100%;
-  height: 100%;
-  background: var(--dihor-glass-card-bg);
-  backdrop-filter: blur(var(--dihor-glass-blur)) saturate(145%);
-  -webkit-backdrop-filter: blur(var(--dihor-glass-blur)) saturate(145%);
-  border-radius: var(--dihor-card-border-radius);
-  box-sizing: border-box;
   padding: var(--dihor-card-padding);
-  box-shadow: var(--dihor-card-shadow);
-  border: var(--dihor-card-border-size) solid var(--dihor-card-border-color);
-  outline: 1px solid var(--dihor-glass-inner-border);
-  outline-offset: -1px;
 }
 
 /* Glassmorphism Design System */
-.glass-card {
+.glass-card,
+.dihor-card {
   position: relative;
   width: 100%;
   height: 100%;
@@ -50,10 +40,10 @@ ha-card {
   outline-offset: -1px;
   overflow: hidden;
   transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
+    background-color var(--dihor-transition-duration) ease,
+    border-color var(--dihor-transition-duration) ease,
+    box-shadow var(--dihor-transition-duration) ease,
+    transform var(--dihor-transition-duration) ease;
   box-sizing: border-box;
   min-width: 0;
   min-height: 0;
@@ -77,17 +67,33 @@ ha-card {
   z-index: 1;
 }
 
-.glass-card:hover {
-  background: color-mix(in srgb, var(--dihor-glass-card-bg) 92%, rgba(255, 255, 255, 0.18));
-  border-color: color-mix(in srgb, var(--dihor-card-border-color) 72%, rgba(255, 255, 255, 0.34));
+@media (hover: hover) and (pointer: fine) {
+  .glass-card:not(.pressed):hover {
+    background: var(--dihor-card-bg);
+  }
+
+  @supports (background: color-mix(in srgb, white, black)) {
+    .glass-card:not(.pressed):hover {
+      background: color-mix(in srgb, var(--dihor-glass-card-bg) 92%, rgba(255, 255, 255, 0.18));
+      border-color: color-mix(in srgb, var(--dihor-card-border-color) 72%, rgba(255, 255, 255, 0.34));
+    }
+  }
 }
 
 .glass-card.pressed {
-  background: color-mix(in srgb, var(--dihor-toggle-active-color) 14%, var(--dihor-glass-card-bg));
-  box-shadow: 0 14px 34px
-    color-mix(in srgb, var(--dihor-toggle-active-color) 22%, rgba(15, 23, 42, 0.18));
+  background: var(--dihor-glass-card-bg);
+  box-shadow: 0 14px 34px var(--dihor-toggle-active-glow);
+
   backdrop-filter: blur(calc(var(--dihor-glass-blur) + 4px)) saturate(165%);
   -webkit-backdrop-filter: blur(calc(var(--dihor-glass-blur) + 4px)) saturate(165%);
+}
+
+@supports (background: color-mix(in srgb, white, black)) {
+  .glass-card.pressed {
+    background: color-mix(in srgb, var(--dihor-toggle-active-color) 14%, var(--dihor-glass-card-bg));
+    box-shadow: 0 14px 34px
+    color-mix(in srgb, var(--dihor-toggle-active-color) 22%, rgba(15, 23, 42, 0.18));
+  }
 }
 
 .glass-shine {
@@ -104,25 +110,22 @@ ha-card {
   opacity: var(--dihor-shine-opacity);
 }
 
-@supports not (background: color-mix(in srgb, white, black)) {
-  :host {
-    --dihor-glass-card-bg: var(--dihor-card-bg);
-    --dihor-stat-bg: var(--secondary-background-color, rgba(127, 127, 127, 0.12));
-  }
 
-  .glass-card:hover {
-    background: var(--dihor-card-bg);
-  }
-}
 
 .glass-glow {
   position: absolute;
   top: -16px;
   right: -16px;
   width: 64px;
-  height: 64px;
-  background: color-mix(in srgb, var(--dihor-toggle-active-color) 36%, transparent);
+  height: 64px;  background: var(--dihor-toggle-active-glow);
+
   filter: blur(40px);
   pointer-events: none;
   z-index: 0;
+}
+
+@supports (background: color-mix(in srgb, white, black)) {
+  .glass-glow {
+    background: color-mix(in srgb, var(--dihor-toggle-active-color) 36%, transparent);
+  }
 }

@@ -309,8 +309,20 @@ body.dark .phone-card {
   transition: transform 0.3s ease;
 }
 
-.phone-card:hover {
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .phone-card:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-card {
+    transition: none;
+  }
+
+  .phone-card:hover {
+    transform: none;
+  }
 }
 
 .phone-card.is-active .phone-card-preview {
@@ -353,15 +365,26 @@ body.dark .phone-card {
 }
 
 .phone-card-preview > * {
-  --dihor-card-bg: rgba(255, 255, 255, 0.14);
-  --dihor-glass-card-bg: rgba(255, 255, 255, 0.1);
-  --dihor-card-border-size: 0;
-  --dihor-card-border-color: transparent;
-  --dihor-card-shadow: 0 14px 34px rgba(0, 0, 0, 0.24);
-  --dihor-title-color: #f8fafc;
-  --dihor-subtitle-color: #cbd5e1;
-  --dihor-stat-bg: rgba(255, 255, 255, 0.07);
-  --dihor-stat-border-color: transparent;
+  --ha-card-background: rgba(255, 255, 255, 0.88);
+  --card-background-color: #f1f5f9;
+  --ha-card-border-color: rgba(30, 41, 59, 0.3);
+  --ha-card-box-shadow: 0 14px 34px rgba(15, 23, 42, 0.12);
+  --primary-text-color: #1d1d1f;
+  --secondary-text-color: #475569;
+  --disabled-text-color: #64748b;
+  --primary-color: #0284c7;
+  --text-primary-color: #ffffff;
+}
+
+body.dark .phone-card-preview > * {
+  --ha-card-background: rgba(20, 24, 34, 0.78);
+  --card-background-color: #141822;
+  --ha-card-border-color: rgba(255, 255, 255, 0.24);
+  --ha-card-box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24);
+  --primary-text-color: #f8fafc;
+  --secondary-text-color: #cbd5e1;
+  --disabled-text-color: #94a3b8;
+  --primary-color: #03a9f4;
 }
 
 .phone-card-preview.is-variant-grid > * {
@@ -402,12 +425,6 @@ body.dark .phone-card {
 .phone-card-preview ha-card {
   display: block;
   width: 100%;
-}
-
-.phone-card-preview .dihor-card-live {
-  --primary-text-color: #f8fafc;
-  --secondary-text-color: #cbd5e1;
-  --disabled-text-color: #94a3b8;
 }
 
 ha-icon {

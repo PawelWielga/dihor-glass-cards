@@ -2,7 +2,10 @@ import { html, css, unsafeCSS, nothing } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { BaseCardConfig, BaseDihorCard } from '../../shared/base-card';
 import { registerCustomCard } from '../../shared/custom-card-registry';
+import type { HassFormField, HassActionConfig } from '../../../types/home-assistant';
+import { CardActionHandler, type CardAction } from '../../shared/action-handler';
 import cardCssStr from './dihor-toggle-button-card.css';
+import { isUnavailable } from '../../shared/entity-utils';
 
 export interface ToggleButtonCardConfig extends BaseCardConfig {
   entity: string;
@@ -11,21 +14,22 @@ export interface ToggleButtonCardConfig extends BaseCardConfig {
   show_label?: boolean;
   show_label_under?: boolean;
   active_color?: string;
-  tap_action?: DihorActionConfig;
-  hold_action?: DihorActionConfig;
-  double_tap_action?: DihorActionConfig;
+  tap_action?: HassActionConfig;
+  hold_action?: HassActionConfig;
+  double_tap_action?: HassActionConfig;
 }
 
-type DihorActionConfig = {
-  action?: string;
-  [key: string]: unknown;
-};
-
 export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
-  private holdTimer?: number;
-  private tapTimer?: number;
-  private holdTriggered = false;
-  private suppressNextClick = false;
+  private readonly actions = new CardActionHandler({
+    enabled: () => this.isConnected && this.canAct(),
+    configured: (action) => {
+      if (!this._config) return false;
+      const config = this.buildActionConfig();
+      const name = config[`${action}_action` as 'tap_action' | 'hold_action' | 'double_tap_action'].action;
+      return Boolean(name && name !== 'none');
+    },
+    emit: (action) => this.fireAction(action),
+  });
 
   static get styles() {
     return [
@@ -38,6 +42,7 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
 
   setConfig(config: ToggleButtonCardConfig) {
     ToggleButtonCard.validateConfig(config);
+    this.actions.reset();
     super.setConfig(config);
   }
 
@@ -129,7 +134,7 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
           ],
         },
       ],
-      computeLabel: (schema: any) => {
+      computeLabel: (schema: HassFormField) => {
         switch (schema.name) {
           case 'entity':
             return 'Entity';
@@ -152,7 +157,7 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
         }
         return undefined;
       },
-      computeHelper: (schema: any) => {
+      computeHelper: (schema: HassFormField) => {
         switch (schema.name) {
           case 'entity':
             return 'Entity to control (toggle on/off)';
@@ -183,19 +188,7 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    this.clearActionTimers();
-  }
-
-  private clearActionTimers() {
-    if (this.holdTimer) {
-      window.clearTimeout(this.holdTimer);
-      this.holdTimer = undefined;
-    }
-
-    if (this.tapTimer) {
-      window.clearTimeout(this.tapTimer);
-      this.tapTimer = undefined;
-    }
+    this.actions.reset();
   }
 
   private buildActionConfig() {
@@ -208,8 +201,12 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
     };
   }
 
-  private fireAction(action: 'tap' | 'hold' | 'double_tap') {
-    if (!this._config?.entity) return;
+  private canAct() {
+    return Boolean(this._config?.entity && this.hass && !isUnavailable(this.hass.states[this._config.entity]?.state));
+  }
+
+  private fireAction(action: CardAction) {
+    if (!this.canAct()) return;
 
     this.dispatchEvent(
       new CustomEvent('hass-action', {
@@ -223,54 +220,6 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
     );
   }
 
-  private handlePointerDown(event: PointerEvent) {
-    if (event.button !== 0 || !this._config?.entity) return;
-    this.holdTriggered = false;
-    window.clearTimeout(this.holdTimer);
-    this.holdTimer = window.setTimeout(() => {
-      this.holdTriggered = true;
-      this.suppressNextClick = true;
-      this.fireAction('hold');
-    }, 500);
-  }
-
-  private handlePointerEnd() {
-    window.clearTimeout(this.holdTimer);
-    this.holdTimer = undefined;
-  }
-
-  private handleClick(event: MouseEvent) {
-    if (this.suppressNextClick || this.holdTriggered) {
-      event.preventDefault();
-      event.stopPropagation();
-      this.suppressNextClick = false;
-      this.holdTriggered = false;
-      return;
-    }
-
-    if (this.tapTimer) {
-      window.clearTimeout(this.tapTimer);
-      this.tapTimer = undefined;
-      this.fireAction('double_tap');
-      return;
-    }
-
-    this.tapTimer = window.setTimeout(() => {
-      this.fireAction('tap');
-      this.tapTimer = undefined;
-    }, 260);
-  }
-
-  private handleDoubleClick(event: MouseEvent) {
-    event.preventDefault();
-  }
-
-  private handleContextMenu(event: MouseEvent) {
-    if (this.holdTriggered) {
-      event.preventDefault();
-    }
-  }
-
   protected renderCard() {
     if (!this.hass || !this._config) return html``;
     const entityId = this._config.entity;
@@ -282,12 +231,11 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
 
     const icon =
       this._config.icon ||
-      (stateObj?.attributes?.icon as string | undefined) ||
+      stateObj?.attributes?.icon ||
       'mdi:toggle-switch';
 
     const isOn = stateObj?.state === 'on';
-    const isUnavailable =
-      !stateObj || stateObj.state === 'unavailable' || stateObj.state === 'unknown';
+    const unavailable = isUnavailable(stateObj?.state);
     const showLabelUnder = this._config.show_label_under ?? false;
     const activeColor = this.getSafeColor(this._config.active_color);
     const customStyle = activeColor
@@ -301,19 +249,23 @@ export class ToggleButtonCard extends BaseDihorCard<ToggleButtonCardConfig> {
         <div class="glass-button-wrapper">
           <button
             type="button"
-            class="glass-button ${isOn ? 'pressed' : ''} ${isUnavailable
+            class="glass-button ${isOn ? 'pressed' : ''} ${unavailable
               ? 'unavailable'
               : ''} ${showLabelUnder ? 'has-label-under' : 'has-inline-label'}"
             style=${styleMap(customStyle)}
-            @pointerdown=${this.handlePointerDown}
-            @pointerup=${this.handlePointerEnd}
-            @pointerleave=${this.handlePointerEnd}
-            @pointercancel=${this.handlePointerEnd}
-            @click=${this.handleClick}
-            @dblclick=${this.handleDoubleClick}
-            @contextmenu=${this.handleContextMenu}
+            @pointerdown=${this.actions.pointerDown}
+            @pointermove=${this.actions.pointerMove}
+            @pointerup=${this.actions.pointerUp}
+            @pointerleave=${this.actions.cancelPointer}
+            @pointercancel=${this.actions.cancelPointer}
+            @lostpointercapture=${this.actions.cancelPointer}
+            @blur=${this.actions.blur}
+            @click=${this.actions.click}
+            @dblclick=${this.actions.doubleClick}
+            @contextmenu=${this.actions.contextMenu}
             aria-label=${label || fallbackLabel}
             aria-pressed=${isOn ? 'true' : 'false'}
+            ?disabled=${unavailable}
           >
             ${icon ? html`<ha-icon icon="${icon}" class="glass-icon"></ha-icon>` : nothing}
             ${!showLabelUnder && label

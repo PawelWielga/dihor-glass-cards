@@ -1,6 +1,11 @@
 import { html, nothing, css, unsafeCSS } from 'lit';
+import { state } from 'lit/decorators.js';
+import { keyed } from 'lit/directives/keyed.js';
+import { batteryPercentage, chargingState as normalizeChargingState } from '../../shared/entity-utils';
 import { BaseCardConfig, BaseDihorCard } from '../../shared/base-card';
 import { registerCustomCard } from '../../shared/custom-card-registry';
+import type { HassEntity, HassFormField, HassActionConfig } from '../../../types/home-assistant';
+import { CardActionHandler, type CardAction } from '../../shared/action-handler';
 import cardCssStr from './dihor-person-card.css';
 
 export interface PersonCardConfig extends BaseCardConfig {
@@ -19,21 +24,25 @@ export interface PersonCardConfig extends BaseCardConfig {
   show_phone?: boolean;
   show_battery?: boolean;
   show_last_changed?: boolean;
-  tap_action?: DihorActionConfig;
-  hold_action?: DihorActionConfig;
-  double_tap_action?: DihorActionConfig;
+  tap_action?: HassActionConfig;
+  hold_action?: HassActionConfig;
+  double_tap_action?: HassActionConfig;
 }
 
-type DihorActionConfig = {
-  action?: string;
-  [key: string]: unknown;
-};
-
 export class PersonCard extends BaseDihorCard<PersonCardConfig> {
-  private holdTimer?: number;
-  private tapTimer?: number;
-  private holdTriggered = false;
-  private suppressNextClick = false;
+  private readonly actions = new CardActionHandler({
+    enabled: () => this.isConnected && Boolean(this._config?.entity && this.hass?.states[this._config.entity]),
+    configured: (action) => {
+      if (!this._config) return false;
+      const config = this.buildActionConfig();
+      const name = config[`${action}_action` as 'tap_action' | 'hold_action' | 'double_tap_action'].action;
+      return Boolean(name && name !== 'none');
+    },
+    emit: (action) => this.fireAction(action),
+  });
+  @state() private failedAvatar?: string;
+  private avatarKey?: string;
+  private retryAvatar = () => { this.failedAvatar = undefined; };
 
   static get styles() {
     return [
@@ -46,6 +55,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
 
   setConfig(config: PersonCardConfig) {
     PersonCard.validateConfig(config);
+    this.actions.reset();
     super.setConfig(config);
   }
 
@@ -201,7 +211,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
           ],
         },
       ],
-      computeLabel: (schema: any) => {
+      computeLabel: (schema: HassFormField) => {
         switch (schema.name) {
           case 'entity':
             return 'Person Entity';
@@ -242,7 +252,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
         }
         return undefined;
       },
-      computeHelper: (schema: any) => {
+      computeHelper: (schema: HassFormField) => {
         switch (schema.name) {
           case 'entity':
             return 'Select the person entity to display';
@@ -289,21 +299,16 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
     };
   }
 
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    this.clearActionTimers();
+  connectedCallback() {
+    super.connectedCallback();
+    this.retryAvatar();
+    window.addEventListener('online', this.retryAvatar);
   }
 
-  private clearActionTimers() {
-    if (this.holdTimer) {
-      window.clearTimeout(this.holdTimer);
-      this.holdTimer = undefined;
-    }
-
-    if (this.tapTimer) {
-      window.clearTimeout(this.tapTimer);
-      this.tapTimer = undefined;
-    }
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    window.removeEventListener('online', this.retryAvatar);
+    this.actions.reset();
   }
 
   private buildActionConfig() {
@@ -316,7 +321,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
     };
   }
 
-  private fireAction(action: 'tap' | 'hold' | 'double_tap') {
+  private fireAction(action: CardAction) {
     if (!this._config?.entity) return;
 
     this.dispatchEvent(
@@ -331,58 +336,13 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
     );
   }
 
-  private handlePointerDown(event: PointerEvent) {
-    if (event.button !== 0 || !this._config?.entity) return;
-    this.holdTriggered = false;
-    window.clearTimeout(this.holdTimer);
-    this.holdTimer = window.setTimeout(() => {
-      this.holdTriggered = true;
-      this.suppressNextClick = true;
-      this.fireAction('hold');
-    }, 500);
-  }
-
-  private handlePointerEnd() {
-    window.clearTimeout(this.holdTimer);
-    this.holdTimer = undefined;
-  }
-
-  private handleClick(event: MouseEvent) {
-    if (this.suppressNextClick || this.holdTriggered) {
-      event.preventDefault();
-      event.stopPropagation();
-      this.suppressNextClick = false;
-      this.holdTriggered = false;
-      return;
+  protected willUpdate() {
+    const picture = this.hass?.states[this._config?.entity]?.attributes?.entity_picture;
+    const key = typeof picture === 'string' && picture ? `${this._config.entity}:${picture}` : undefined;
+    if (this.avatarKey !== key) {
+      this.avatarKey = key;
+      this.failedAvatar = undefined;
     }
-
-    if (this.tapTimer) {
-      window.clearTimeout(this.tapTimer);
-      this.tapTimer = undefined;
-      this.fireAction('double_tap');
-      return;
-    }
-
-    this.tapTimer = window.setTimeout(() => {
-      this.fireAction('tap');
-      this.tapTimer = undefined;
-    }, 260);
-  }
-
-  private handleDoubleClick(event: MouseEvent) {
-    event.preventDefault();
-  }
-
-  private handleContextMenu(event: MouseEvent) {
-    if (this.holdTriggered) {
-      event.preventDefault();
-    }
-  }
-
-  private handleKeyDown(event: KeyboardEvent) {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    this.fireAction('tap');
   }
 
   protected renderCard() {
@@ -400,7 +360,8 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
     }
 
     const name = this._config.name || state.attributes.friendly_name || this._config.entity;
-    const picture = state.attributes.entity_picture as string | undefined;
+    const picture = typeof state.attributes.entity_picture === 'string' ? state.attributes.entity_picture : undefined;
+    const pictureKey = this.avatarKey;
     const showPicture = this._config.show_entity_picture ?? true;
     const showName = this._config.show_name ?? true;
     const showState = this._config.show_state ?? true;
@@ -408,9 +369,9 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
     const showBattery = this._config.show_battery ?? true;
     const showLastChanged = this._config.show_last_changed ?? false;
     const icon =
-      this._config.icon || (state.attributes.icon as string | undefined) || 'mdi:account';
+      this._config.icon || state.attributes.icon || 'mdi:account';
     const phoneEntityId =
-      this._config.phone_entity || (state.attributes.source as string | undefined);
+      this._config.phone_entity || state.attributes.source;
     const phoneState = phoneEntityId ? this.hass.states[phoneEntityId] : undefined;
     const phoneName = this.getPhoneName(phoneEntityId, phoneState);
     const phonePlatform = this.getPhonePlatform(phoneState, phoneEntityId);
@@ -431,21 +392,26 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
         tabindex="0"
         role="button"
         aria-label=${ariaLabel}
-        @pointerdown=${this.handlePointerDown}
-        @pointerup=${this.handlePointerEnd}
-        @pointerleave=${this.handlePointerEnd}
-        @pointercancel=${this.handlePointerEnd}
-        @click=${this.handleClick}
-        @dblclick=${this.handleDoubleClick}
-        @contextmenu=${this.handleContextMenu}
-        @keydown=${this.handleKeyDown}
+        @pointerdown=${this.actions.pointerDown}
+        @pointermove=${this.actions.pointerMove}
+        @pointerup=${this.actions.pointerUp}
+        @pointerleave=${this.actions.cancelPointer}
+        @pointercancel=${this.actions.cancelPointer}
+        @lostpointercapture=${this.actions.cancelPointer}
+        @blur=${this.actions.blur}
+        @click=${this.actions.click}
+        @dblclick=${this.actions.doubleClick}
+        @contextmenu=${this.actions.contextMenu}
+        @keydown=${this.actions.keyboard}
       >
         <div class="glass-shine"></div>
         <div class="card-content person-card-content">
           <div class="person-avatar-column">
             <div class="person-avatar-wrap">
-              ${showPicture && picture
-                ? html`<img src="${picture}" alt="${name}" class="person-avatar" />`
+              ${showPicture && picture && this.failedAvatar !== pictureKey
+                ? keyed(pictureKey, html`<img src="${picture}" alt="${name}" class="person-avatar" @error=${(event: Event) => {
+                    if ((event.currentTarget as HTMLImageElement).isConnected && this.avatarKey === pictureKey) this.failedAvatar = pictureKey;
+                  }} />`)
                 : html`<div class="person-avatar person-avatar-fallback">
                     <ha-icon icon="${icon}"></ha-icon>
                   </div>`}
@@ -518,7 +484,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
 
   private getPhoneName(
     phoneEntityId: string | undefined,
-    phoneState: { state: string; attributes: Record<string, any> } | undefined
+    phoneState: HassEntity | undefined
   ) {
     if (this._config.phone_name) return this._config.phone_name;
     if (!phoneEntityId) return undefined;
@@ -546,7 +512,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
   }
 
   private getPhonePlatform(
-    phoneState: { state: string; attributes: Record<string, any> } | undefined,
+    phoneState: HassEntity | undefined,
     phoneEntityId?: string
   ) {
     const configured = this._config.phone_platform?.toLowerCase();
@@ -626,65 +592,47 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
   }
 
   private getBatteryText(
-    personState: { state: string; attributes: Record<string, any> },
-    phoneState: { state: string; attributes: Record<string, any> } | undefined
+    personState: HassEntity,
+    phoneState: HassEntity | undefined
   ) {
     const batteryEntity = this._config.battery_entity
       ? this.hass.states[this._config.battery_entity]
       : undefined;
-    const batteryValue =
-      batteryEntity?.state ??
-      personState.attributes.battery_level ??
-      personState.attributes.battery ??
-      phoneState?.attributes?.battery_level ??
-      phoneState?.attributes?.battery;
-    const numericValue = Number(batteryValue);
+    const candidates = [
+      batteryEntity?.state,
+      personState.attributes.battery_level,
+      personState.attributes.battery,
+      phoneState?.attributes?.battery_level,
+      phoneState?.attributes?.battery,
+    ];
+    const value = candidates.map(batteryPercentage).find((candidate) => candidate !== undefined);
     const isCharging = this.isBatteryCharging(batteryEntity, phoneState);
-
-    if (batteryValue === undefined || batteryValue === null || batteryValue === '') {
-      return undefined;
+    if (value === undefined) {
+      return candidates.some((candidate) => candidate !== undefined && candidate !== null)
+        ? { value: undefined, label: '—', isCharging }
+        : undefined;
     }
-
-    if (!Number.isNaN(numericValue)) {
-      const unit = batteryEntity?.attributes?.unit_of_measurement || '%';
-      return {
-        value: numericValue,
-        label: `${Math.round(numericValue)}${unit}`,
-        isCharging,
-      };
-    }
-
-    return {
-      value: undefined,
-      label: String(batteryValue),
-      isCharging,
-    };
+    return { value, label: `${Math.round(value)}%`, isCharging };
   }
 
   private isBatteryCharging(
-    batteryState: { state: string; attributes: Record<string, any> } | undefined,
-    phoneState: { state: string; attributes: Record<string, any> } | undefined
+    batteryState: HassEntity | undefined,
+    phoneState: HassEntity | undefined
   ) {
-    const chargingState = this._config.battery_charging_entity
+    const chargingEntity = this._config.battery_charging_entity
       ? this.hass.states[this._config.battery_charging_entity]
       : undefined;
-    const chargingValue =
-      chargingState?.state ??
-      chargingState?.attributes?.is_charging ??
-      chargingState?.attributes?.charging ??
-      batteryState?.attributes?.is_charging ??
-      batteryState?.attributes?.charging ??
-      batteryState?.attributes?.battery_charging ??
-      batteryState?.attributes?.battery_status ??
-      phoneState?.attributes?.is_charging ??
-      phoneState?.attributes?.charging ??
-      phoneState?.attributes?.battery_charging ??
-      phoneState?.attributes?.battery_status;
-
-    if (typeof chargingValue === 'boolean') return chargingValue;
-
-    const normalized = String(chargingValue ?? '').toLowerCase();
-    return ['on', 'true', 'charging', 'charging_ac', 'charging_usb'].includes(normalized);
+    const values: unknown[] = [chargingEntity?.state];
+    for (const entity of [chargingEntity, batteryState, phoneState]) {
+      values.push(
+        entity?.attributes?.is_charging,
+        entity?.attributes?.charging,
+        entity?.attributes?.battery_charging,
+        entity?.attributes?.battery_status,
+        entity?.attributes?.battery_state
+      );
+    }
+    return values.map(normalizeChargingState).find((candidate) => candidate !== undefined) ?? false;
   }
 
   private getBatteryIcon(value: number | undefined, isCharging: boolean) {
