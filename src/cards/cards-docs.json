@@ -112,8 +112,8 @@
             "value": true
           },
           {
-            "key": "show_badge",
-            "value": true
+            "key": "presence_style",
+            "value": "chip_and_ring"
           },
           {
             "key": "show_phone",

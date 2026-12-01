@@ -1,6 +1,7 @@
 import { html, nothing, css, unsafeCSS } from 'lit';
 import { state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
+import { styleMap } from 'lit/directives/style-map.js';
 import { batteryPercentage, chargingState as normalizeChargingState } from '../../shared/entity-utils';
 import { BaseCardConfig, BaseDihorCard } from '../../shared/base-card';
 import { registerCustomCard } from '../../shared/custom-card-registry';
@@ -21,6 +22,12 @@ export interface PersonCardConfig extends BaseCardConfig {
   show_entity_picture?: boolean;
   show_name?: boolean;
   show_state?: boolean;
+  presence_style?: 'text' | 'chip' | 'ring' | 'chip_and_ring';
+  presence_colors?: Partial<Record<'home' | 'away' | 'zone' | 'unavailable', string>>;
+  battery_low_threshold?: number;
+  battery_critical_threshold?: number;
+  battery_low_color?: string;
+  battery_critical_color?: string;
   show_phone?: boolean;
   show_battery?: boolean;
   show_last_changed?: boolean;
@@ -167,6 +174,13 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
           },
         },
         {
+          name: 'presence_style',
+          selector: { select: { mode: 'dropdown', options: [
+            { value: 'text', label: 'Text' }, { value: 'chip', label: 'Chip' },
+            { value: 'ring', label: 'Avatar ring' }, { value: 'chip_and_ring', label: 'Chip and ring' },
+          ] } },
+        },
+        {
           name: 'show_phone',
           selector: {
             boolean: {},
@@ -178,6 +192,10 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
             boolean: {},
           },
         },
+        { name: 'battery_low_threshold', selector: { number: { min: 0, max: 100, mode: 'box' } } },
+        { name: 'battery_critical_threshold', selector: { number: { min: 0, max: 100, mode: 'box' } } },
+        { name: 'battery_low_color', selector: { ui_color: {} } },
+        { name: 'battery_critical_color', selector: { ui_color: {} } },
         {
           name: 'show_last_changed',
           selector: {
@@ -242,6 +260,11 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
             return 'Show Name';
           case 'show_state':
             return 'Show Location';
+          case 'presence_style': return 'Presence Style';
+          case 'battery_low_threshold': return 'Low Battery Threshold (%)';
+          case 'battery_critical_threshold': return 'Critical Battery Threshold (%)';
+          case 'battery_low_color': return 'Low Battery Color';
+          case 'battery_critical_color': return 'Critical Battery Color';
           case 'show_phone':
             return 'Show Phone';
           case 'show_battery':
@@ -283,6 +306,11 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
             return 'Defaults to true';
           case 'show_state':
             return 'Defaults to true';
+          case 'presence_style': return 'Defaults to text; ring also retains a text label';
+          case 'battery_low_threshold': return 'Defaults to 30%; warning applies below the threshold';
+          case 'battery_critical_threshold': return 'Defaults to 15%; critical applies below the threshold';
+          case 'battery_low_color': return 'Optional CSS color for low battery';
+          case 'battery_critical_color': return 'Optional CSS color for critical battery';
           case 'show_phone':
             return 'Defaults to true when phone data is available';
           case 'show_battery':
@@ -388,6 +416,15 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
     const phoneBatteryText = showPhone && phoneName && showBattery ? batteryText : undefined;
     const location = this.formatLocation(state.state);
     const statusClass = this.getStatusClass(state.state);
+    const presenceStyle = this._config.presence_style ?? 'text';
+    const showRing = showState && (presenceStyle === 'ring' || presenceStyle === 'chip_and_ring');
+    const showChip = presenceStyle === 'chip' || presenceStyle === 'chip_and_ring';
+    const presenceKey = statusClass.slice(3) as 'home' | 'away' | 'zone' | 'unavailable';
+    const customPresenceColor = this._config.presence_colors?.[presenceKey];
+    const visualStyles: Record<string, string> = {};
+    if (customPresenceColor) visualStyles['--dihor-person-presence-color'] = customPresenceColor;
+    if (this._config.battery_low_color) visualStyles['--dihor-person-battery-low-color'] = this._config.battery_low_color;
+    if (this._config.battery_critical_color) visualStyles['--dihor-person-battery-critical-color'] = this._config.battery_critical_color;
     const changedText =
       showLastChanged && state.last_changed
         ? this.formatLastChanged(state.last_changed)
@@ -402,6 +439,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
     return html`
       <ha-card
         class="glass-card person-card ${statusClass} ${interactive ? 'is-interactive' : ''}"
+        style=${styleMap(visualStyles)}
         tabindex=${interactive ? '0' : nothing}
         role=${interactive ? 'button' : nothing}
         aria-label=${interactive ? ariaLabel : nothing}
@@ -420,7 +458,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
         <div class="glass-shine"></div>
         <div class="card-content person-card-content">
           <div class="person-avatar-column">
-            <div class="person-avatar-wrap">
+            <div class="person-avatar-wrap ${showRing ? 'has-presence-ring' : ''}">
               ${showPicture && picture && this.failedAvatar !== pictureKey
                 ? keyed(pictureKey, html`<img src="${picture}" alt="${name}" class="person-avatar" @error=${(event: Event) => {
                     if ((event.currentTarget as HTMLImageElement).isConnected && this.avatarKey === pictureKey) this.failedAvatar = pictureKey;
@@ -433,7 +471,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
           <div class="person-info-column">
             <div class="person-main">
               ${showName ? html`<div class="person-name">${name}</div>` : nothing}
-              ${showState ? html`<div class="person-location">${location}</div>` : nothing}
+              ${showState ? html`<div class="person-location ${showChip ? 'presence-chip' : ''}">${location}</div>` : nothing}
               ${showPhone && phoneName
                 ? html`<div class="person-phone">
                     ${this.renderPhoneIcon(phoneIcon)}
@@ -442,9 +480,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
                       ? html`<span
                           title=${phoneBatteryText.chargingLabel}
                           aria-label=${`${phoneBatteryText.label}, ${phoneBatteryText.chargingLabel}`}
-                          class="person-phone-battery ${phoneBatteryText.isCharging
-                            ? 'is-charging'
-                            : ''}"
+                          class="person-phone-battery ${this.getBatteryClass(phoneBatteryText.value, phoneBatteryText.isCharging)}"
                         >
                           <ha-icon
                             icon="${this.getBatteryIcon(
@@ -462,7 +498,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
             ${showBattery && batteryText && !phoneBatteryText
               ? html`<div class="person-device-column">
                   <div class="person-device-row">
-                    <div class="person-battery ${batteryText.isCharging ? 'is-charging' : ''}" title=${batteryText.chargingLabel} aria-label=${`${batteryText.label}, ${batteryText.chargingLabel}`}>
+                    <div class="person-battery ${this.getBatteryClass(batteryText.value, batteryText.isCharging)}" title=${batteryText.chargingLabel} aria-label=${`${batteryText.label}, ${batteryText.chargingLabel}`}>
                       <ha-icon
                         icon="${this.getBatteryIcon(batteryText.value, batteryText.isCharging)}"
                       ></ha-icon>
@@ -494,6 +530,27 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
   private static validateConfig(config: PersonCardConfig) {
     if (!config.entity || typeof config.entity !== 'string') {
       throw new Error('Entity is required');
+    }
+    if (config.presence_style !== undefined && !['text', 'chip', 'ring', 'chip_and_ring'].includes(config.presence_style)) {
+      throw new Error('Invalid presence_style');
+    }
+    if (config.presence_colors !== undefined) {
+      if (!config.presence_colors || typeof config.presence_colors !== 'object' || Array.isArray(config.presence_colors)) {
+        throw new Error('presence_colors must be a mapping');
+      }
+      for (const [key, color] of Object.entries(config.presence_colors)) {
+        if (!['home', 'away', 'zone', 'unavailable'].includes(key) || typeof color !== 'string' || !CSS.supports('color', color)) {
+          throw new Error('Invalid presence_colors entry');
+        }
+      }
+    }
+    const low = config.battery_low_threshold ?? 30;
+    const critical = config.battery_critical_threshold ?? 15;
+    if (![low, critical].every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100) || critical >= low) {
+      throw new Error('Battery thresholds must satisfy 0 <= critical < low <= 100');
+    }
+    for (const color of [config.battery_low_color, config.battery_critical_color]) {
+      if (color !== undefined && (typeof color !== 'string' || !CSS.supports('color', color))) throw new Error('Invalid battery color');
     }
   }
 
@@ -651,6 +708,14 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
     return values.map(normalizeChargingState).find((candidate) => candidate !== undefined);
   }
 
+  private getBatteryClass(value: number | undefined, isCharging: boolean | undefined) {
+    if (isCharging) return 'is-charging';
+    if (value === undefined) return '';
+    if (value < (this._config.battery_critical_threshold ?? 15)) return 'is-battery-critical';
+    if (value < (this._config.battery_low_threshold ?? 30)) return 'is-battery-low';
+    return '';
+  }
+
   private getBatteryIcon(value: number | undefined, isCharging: boolean | undefined) {
     if (isCharging) {
       if (value === undefined) return 'mdi:battery-charging';
@@ -680,18 +745,20 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
   }
 
   private formatLocation(state: string) {
-    switch (state) {
-      case 'home':
-        return 'Home';
-      case 'not_home':
-        return 'Away';
-      case 'unknown':
-        return 'Unknown';
-      case 'unavailable':
-        return 'Unavailable';
-      default:
-        return state;
+    const fallback: Record<string, [string, string]> = {
+      home: ['Home', 'Dom'], not_home: ['Away', 'Poza domem'],
+      unknown: ['Unknown', 'Nieznany'], unavailable: ['Unavailable', 'Niedostępny'],
+    };
+    const labels = Object.prototype.hasOwnProperty.call(fallback, state) ? fallback[state] : undefined;
+    if (labels) {
+      const key = state === 'unknown' || state === 'unavailable'
+        ? `state.default.${state}`
+        : `component.person.entity_component._.state.${state}`;
+      const translated = this.hass.localize?.(key);
+      if (translated && translated !== key) return translated;
+      return labels[this.hass.language?.toLowerCase().startsWith('pl') ? 1 : 0];
     }
+    return state;
   }
 
   private getStatusClass(state: string) {
