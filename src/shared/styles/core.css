@@ -77,9 +77,11 @@ ha-card {
   z-index: 1;
 }
 
-.glass-card:hover {
-  background: color-mix(in srgb, var(--dihor-glass-card-bg) 92%, rgba(255, 255, 255, 0.18));
-  border-color: color-mix(in srgb, var(--dihor-card-border-color) 72%, rgba(255, 255, 255, 0.34));
+@media (hover: hover) and (pointer: fine) {
+  .glass-card:not(.pressed):hover {
+    background: color-mix(in srgb, var(--dihor-glass-card-bg) 92%, rgba(255, 255, 255, 0.18));
+    border-color: color-mix(in srgb, var(--dihor-card-border-color) 72%, rgba(255, 255, 255, 0.34));
+  }
 }
 
 .glass-card.pressed {
@@ -110,8 +112,10 @@ ha-card {
     --dihor-stat-bg: var(--secondary-background-color, rgba(127, 127, 127, 0.12));
   }
 
-  .glass-card:hover {
-    background: var(--dihor-card-bg);
+  @media (hover: hover) and (pointer: fine) {
+    .glass-card:not(.pressed):hover {
+      background: var(--dihor-card-bg);
+    }
   }
 }
 

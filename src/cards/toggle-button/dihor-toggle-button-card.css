@@ -71,12 +71,18 @@
   padding: 0 14px;
 }
 
-.glass-button:not(:disabled):hover {
-  transform: translateY(-1px);
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04)),
-    color-mix(in srgb, var(--dihor-toggle-surface-bg) 82%, rgba(255, 255, 255, 0.16));
-  border-color: color-mix(in srgb, var(--dihor-card-border-color) 68%, rgba(255, 255, 255, 0.36));
+@media (hover: hover) and (pointer: fine) {
+  .glass-button:not(:disabled):not(.pressed):not(.unavailable):hover {
+    transform: translateY(-1px);
+    background:
+      linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04)),
+      color-mix(in srgb, var(--dihor-toggle-surface-bg) 82%, rgba(255, 255, 255, 0.16));
+    border-color: color-mix(in srgb, var(--dihor-card-border-color) 68%, rgba(255, 255, 255, 0.36));
+  }
+}
+
+.glass-button:not(:disabled):not(.unavailable):active {
+  transform: scale(0.97);
 }
 
 .glass-button.pressed {

@@ -134,12 +134,18 @@
   height: 21px;
 }
 
-.tv-remote-button:not(:disabled):hover {
-  transform: translateY(-1px);
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04)),
-    color-mix(in srgb, var(--dihor-toggle-surface-bg) 82%, rgba(255, 255, 255, 0.16));
-  border-color: color-mix(in srgb, var(--dihor-card-border-color) 68%, rgba(255, 255, 255, 0.36));
+@media (hover: hover) and (pointer: fine) {
+  .tv-remote-button:not(:disabled):not(.is-pressed):hover {
+    transform: translateY(-1px);
+    background:
+      linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04)),
+      color-mix(in srgb, var(--dihor-toggle-surface-bg) 82%, rgba(255, 255, 255, 0.16));
+    border-color: color-mix(in srgb, var(--dihor-card-border-color) 68%, rgba(255, 255, 255, 0.36));
+  }
+}
+
+.tv-remote-button:not(:disabled):active {
+  transform: scale(0.97);
 }
 
 .tv-remote-button:focus-visible {
