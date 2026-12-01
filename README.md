@@ -118,6 +118,10 @@ PL: `phone_entity` jest opcjonalne. Jeśli go nie podasz, karta spróbuje użyć
 
 EN: `phone_entity` is optional. If you do not set it, the card tries to use the `source` attribute from the `person` entity. `phone_platform` can be `auto`, `android`, or `iphone`. `battery_entity` can point to a phone battery sensor; without it, the card tries to read `battery_level` or `battery` from the person or phone entity. `battery_charging_entity` can point to an entity with the charging state.
 
+PL: Karta pokazuje ostatnią wartość raportowaną przez Home Assistant, nie odczyt na żywo z telefonu. Częstotliwość aktualizacji zależy od aplikacji Companion i ograniczeń systemu (zwłaszcza iOS w tle). Przy niedostępnym sensorze poziomu karta używa poprawnych danych zapasowych; brak danych o ładowaniu nie oznacza rozładowywania.
+
+EN: The card displays the latest value reported by Home Assistant, not a live reading from the phone. Update frequency depends on the Companion app and OS restrictions (especially iOS in the background). If the battery sensor is unavailable, the card uses valid fallback data; missing charging data does not mean discharging.
+
 PL: `phone_icon` pozwala recznie wymusic ikone telefonu, na przyklad `android`, `iphone`, `mdi:cellphone` albo `mdi:tablet`. Gdy pole jest puste, karta probuje wykryc typ telefonu automatycznie.
 
 EN: `phone_icon` lets you manually force the phone icon, for example `android`, `iphone`, `mdi:cellphone`, or `mdi:tablet`. When it is empty, the card tries to detect the phone type automatically.
@@ -159,6 +163,10 @@ EN: `app_icons` can contain both `mdi:*` icons and direct image URLs, for exampl
 PL: Jeśli ustawisz `app_icon_source: play_store`, karta rozpozna wartości takie jak `com.spotify.music` albo `com.google.android.youtube` jako package id i użyje opcjonalnego helpera Home Assistant pod adresem `icon_resolver_url`, żeby rozwiązać je na URL ikony Google Play. Helper zapisuje finalne URL-e ikon w `.storage/dihor_glass_cards_app_icons` na 30 dni, więc Google Play nie jest pobierany przy każdym odświeżeniu dashboardu. Gdy helper nie jest zainstalowany albo zwróci błąd, karta wraca do `app_icons` lub `default_app_icon`. Jeśli Twoja integracja pokazuje nazwę aplikacji zamiast package id, możesz nadal użyć `app_package_ids`.
 
 EN: If you set `app_icon_source: play_store`, the card detects values like `com.spotify.music` or `com.google.android.youtube` as package IDs and uses the optional Home Assistant helper at `icon_resolver_url` to resolve them into Google Play icon URLs. The helper stores final icon URLs in `.storage/dihor_glass_cards_app_icons` for 30 days, so Google Play is not fetched on every dashboard refresh. If the helper is not installed or returns an error, the card falls back to `app_icons` or `default_app_icon`. If your integration shows an app name instead of a package ID, you can still use `app_package_ids`.
+
+PL: Resolver ikon ma limit 10 sekund na żądanie oraz 60 sekund przerwy po błędzie; ponawia po zmianie stanu HA lub odzyskaniu połączenia. Nie używaj adresu HTTP helpera, gdy Home Assistant jest otwarty przez HTTPS. Najlepiej użyć względnej ścieżki `/api/dihor-glass-cards/play-icon`.
+
+EN: Icon requests time out after 10 seconds, with a 60-second cooldown after failure; retries occur on subsequent HA updates or reconnection. Do not use an HTTP helper URL when Home Assistant is opened over HTTPS. Prefer the relative `/api/dihor-glass-cards/play-icon` path.
 
 PL: Helper do trybu `play_store` jest osobną integracją HACS: `dihor-ha-tv-remote-card-helper`. Dodaj repo jako custom repository typu `Integration`, zainstaluj, zrestartuj Home Assistant i dodaj `Dihor TV Remote Card Helper` w `Settings -> Devices & services`. Nie trzeba nic dopisywać do `configuration.yaml`.
 

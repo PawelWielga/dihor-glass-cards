@@ -104,3 +104,89 @@ test('theme changes retain correct active state and register all four cards', as
   const registered = await page.evaluate(() => ['dihor-toggle-button-card','dihor-person-card','dihor-minecraft-card','dihor-tv-remote-card'].every(name => !!customElements.get(name)) && !customElements.get('dihor-clock-card'));
   expect(registered).toBe(true);
 });
+
+
+test('all four cards reject malformed required configuration', async ({ page }) => {
+  const cases = [
+    ['dihor-toggle-button-card', {}, 'entity is required'],
+    ['dihor-person-card', {}, 'Entity is required'],
+    ['dihor-tv-remote-card', {entity:'switch.test'}, 'media_player'],
+    ['dihor-minecraft-card', {entity_prefix:123}, 'entity_prefix is required'],
+    ['dihor-minecraft-card', {entity_prefix:'   '}, 'entity_prefix is required'],
+  ];
+  for (const [type, config, message] of cases) {
+    const error = await page.evaluate(({type, config}) => {
+      const element = document.createElement(type);
+      try { element.setConfig(config); return ''; }
+      catch (error) { return error.message; }
+    }, {type, config});
+    expect(error).toContain(message);
+  }
+});
+
+test('TV image fallback resets after app change and resolver recovers after offline', async ({ page }) => {
+  const tv = page.locator('dihor-tv-remote-card');
+  await page.route('**/missing-tv-icon.png', route => route.fulfill({status:404, body:''}));
+  await tv.evaluate((el, good) => el.setConfig({
+    entity:'media_player.living_room_tv',
+    app_image_urls:{ Netflix:'/missing-tv-icon.png', YouTube:good },
+    default_app_icon:'mdi:television'
+  }), svgAvatar);
+  await expect(tv.locator('.tv-remote-app-icon ha-icon')).toBeVisible();
+  await setState(page, 'media_player.living_room_tv', 'playing', {app_name:'YouTube'});
+  await expect.poll(() => tv.locator('.tv-remote-app-icon img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+
+  let calls = 0;
+  await page.route('**/api/test-icon?*', route => {
+    calls++;
+    return calls === 1 ? route.fulfill({status:503, body:'unavailable'}) :
+      route.fulfill({json:{icon_url:svgAvatar, app_name:'Test App'}});
+  });
+  await tv.evaluate(el => el.setConfig({
+    entity:'media_player.living_room_tv',
+    app_icon_source:'play_store',
+    icon_resolver_url:'/api/test-icon',
+  }));
+  const failed = page.waitForResponse(response => response.url().includes('/api/test-icon?') && response.status() === 503);
+  await setState(page, 'media_player.living_room_tv', 'playing', {app_name:'com.test.app'});
+  await failed;
+  await expect.poll(() => calls).toBe(1);
+  await expect(tv.locator('.tv-remote-app-icon ha-icon')).toBeVisible();
+  // Ensure the response has been processed before simulating reconnect.
+  await page.waitForTimeout(100);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect.poll(() => calls).toBe(2);
+  await expect(tv.locator('.tv-remote-app-name')).toHaveText('Test App');
+  await expect.poll(() => tv.locator('.tv-remote-app-icon img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+});
+
+test('battery state distinguishes zero, unknown charging and fully charged', async ({ page }) => {
+  const person = page.locator('dihor-person-card');
+  await person.evaluate(el => el.setConfig({
+    entity:'person.tomek', phone_entity:'device_tracker.tomek_iphone',
+    battery_entity:'sensor.tomek_iphone_battery_level',
+    battery_charging_entity:'sensor.tomek_iphone_battery_state',
+  }));
+  const battery = person.locator('.person-phone-battery');
+  await setState(page,'sensor.tomek_iphone_battery_level','0');
+  await setState(page,'sensor.tomek_iphone_battery_state','unknown');
+  await expect(battery).toContainText('0%');
+  await expect(battery).toHaveAttribute('title','Charging status unknown');
+  await setState(page,'sensor.tomek_iphone_battery_state','Charging');
+  await expect(battery).toHaveClass(/is-charging/);
+  await setState(page,'sensor.tomek_iphone_battery_level','100');
+  await setState(page,'sensor.tomek_iphone_battery_state','Full');
+  await expect(battery).toContainText('100%');
+  await expect(battery).not.toHaveClass(/is-charging/);
+  await expect(battery).toHaveAttribute('title','Not charging');
+});
+
+test('keyboard activation respects the configured toggle action', async ({page}) => {
+  const card = page.locator('dihor-toggle-button-card').nth(1);
+  const button = card.locator('button');
+  await button.focus();
+  await button.press('Enter');
+  await expect(button).toHaveAttribute('aria-pressed','true');
+  await button.press('Space');
+  await expect(button).toHaveAttribute('aria-pressed','false');
+});

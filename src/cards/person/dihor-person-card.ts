@@ -427,6 +427,8 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
                     <span>${phoneName}</span>
                     ${phoneBatteryText
                       ? html`<span
+                          title=${phoneBatteryText.chargingLabel}
+                          aria-label=${`${phoneBatteryText.label}, ${phoneBatteryText.chargingLabel}`}
                           class="person-phone-battery ${phoneBatteryText.isCharging
                             ? 'is-charging'
                             : ''}"
@@ -447,7 +449,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
             ${showBattery && batteryText && !phoneBatteryText
               ? html`<div class="person-device-column">
                   <div class="person-device-row">
-                    <div class="person-battery ${batteryText.isCharging ? 'is-charging' : ''}">
+                    <div class="person-battery ${batteryText.isCharging ? 'is-charging' : ''}" title=${batteryText.chargingLabel} aria-label=${`${batteryText.label}, ${batteryText.chargingLabel}`}>
                       <ha-icon
                         icon="${this.getBatteryIcon(batteryText.value, batteryText.isCharging)}"
                       ></ha-icon>
@@ -607,12 +609,13 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
     ];
     const value = candidates.map(batteryPercentage).find((candidate) => candidate !== undefined);
     const isCharging = this.isBatteryCharging(batteryEntity, phoneState);
+    const chargingLabel = isCharging === undefined ? 'Charging status unknown' : isCharging ? 'Charging' : 'Not charging';
     if (value === undefined) {
-      return candidates.some((candidate) => candidate !== undefined && candidate !== null)
-        ? { value: undefined, label: '—', isCharging }
+      return this._config.battery_entity || this._config.battery_charging_entity || candidates.some((candidate) => candidate !== undefined && candidate !== null)
+        ? { value: undefined, label: '—', isCharging, chargingLabel }
         : undefined;
     }
-    return { value, label: `${Math.round(value)}%`, isCharging };
+    return { value, label: `${Math.round(value)}%`, isCharging, chargingLabel };
   }
 
   private isBatteryCharging(
@@ -632,10 +635,10 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
         entity?.attributes?.battery_state
       );
     }
-    return values.map(normalizeChargingState).find((candidate) => candidate !== undefined) ?? false;
+    return values.map(normalizeChargingState).find((candidate) => candidate !== undefined);
   }
 
-  private getBatteryIcon(value: number | undefined, isCharging: boolean) {
+  private getBatteryIcon(value: number | undefined, isCharging: boolean | undefined) {
     if (isCharging) {
       if (value === undefined) return 'mdi:battery-charging';
       if (value <= 10) return 'mdi:battery-charging-10';

@@ -28,7 +28,14 @@ export class CardActionHandler {
   };
 
   pointerDown = (event: PointerEvent) => {
-    if (!event.isPrimary || event.button !== 0 || !this.options.enabled()) return;
+    if (!event.isPrimary) {
+      if (this.pointer && event.pointerType === 'touch') {
+        this.pointer = undefined;
+        this.suppressClick = true;
+      }
+      return;
+    }
+    if (event.button !== 0 || !this.options.enabled()) return;
     this.suppressClick = false;
     this.pointer = {
       id: event.pointerId,

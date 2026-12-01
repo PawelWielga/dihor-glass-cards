@@ -116,6 +116,15 @@ describe('shared gesture handling', () => {
     expect(events).toEqual(['double_tap','tap']);
   });
 
+  it('cancels the primary gesture on a second finger', () => {
+    const {handler, events} = setup();
+    handler.pointerDown(pointer(0));
+    handler.pointerDown(pointer(20, {pointerId:2, isPrimary:false}));
+    handler.pointerUp(pointer(700));
+    handler.click(click());
+    expect(events).toEqual([]);
+  });
+
   it('suppresses actions when the entity becomes unavailable', () => {
     const {handler, events, disable} = setup();
     handler.pointerDown(pointer(0));

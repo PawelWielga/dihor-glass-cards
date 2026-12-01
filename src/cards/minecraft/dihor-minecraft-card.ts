@@ -22,9 +22,7 @@ export class MinecraftCard extends BaseDihorCard<MinecraftCardConfig> {
   }
 
   setConfig(config: MinecraftCardConfig) {
-    if (!config.entity_prefix) {
-      throw new Error('entity_prefix is required');
-    }
+    MinecraftCard.validateConfig(config);
     if (
       config.entity_prefix.startsWith('sensor.') ||
       config.entity_prefix.startsWith('binary_sensor.')
@@ -91,7 +89,7 @@ export class MinecraftCard extends BaseDihorCard<MinecraftCardConfig> {
   }
 
   private static validateConfig(config: MinecraftCardConfig) {
-    if (!config.entity_prefix || typeof config.entity_prefix !== 'string') {
+    if (typeof config.entity_prefix !== 'string' || !config.entity_prefix.trim()) {
       throw new Error('entity_prefix is required');
     }
   }
