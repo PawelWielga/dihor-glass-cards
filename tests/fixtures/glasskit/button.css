@@ -1,0 +1,119 @@
+/* GlassKit 1.41.0 (MIT), Copyright (c) 2026 Jungherz GmbH.
+ * Extracted from glasskit.css at d34714e8d0aff708b93b627a62981552d08c2d1c; see LICENSE.
+ * Minimal button variants and transitive tokens; selectors scoped for Lit.
+ * Test-only, not imported by the production build.
+ */
+:host {
+  --gl-color-primary: #f5a623;
+  --gl-color-primary-dark: #d4692a;
+  --gl-color-primary-mid: color-mix(in srgb, var(--gl-color-primary) 32%, var(--gl-color-primary-dark));
+  --gl-color-text-on-light: #1a3a4a;
+  --gl-color-on-primary: #ffffff;
+  --gl-color-primary-on-surface: color-mix(in srgb, var(--gl-color-primary) 50%, #ffffff);
+  --gl-surface-milk: rgba(255, 255, 255, 0.55);
+  --gl-surface-milk-strong: rgba(255, 255, 255, 0.75);
+  --gl-border-milk: rgba(255, 255, 255, 0.60);
+  --gl-border-warm: color-mix(in srgb, color-mix(in srgb, var(--gl-color-primary) 68%, #ffffff) 35%, transparent);
+  --gl-focus-ring: color-mix(in srgb, var(--gl-color-primary) 15%, #ffffff);
+  --gl-icon-on-primary: var(--gl-color-on-primary, #ffffff);
+  --gl-icon-on-secondary: #1a3a4a;
+  --gl-blur: 24px;
+  --gl-radius-btn: 16px;
+  --gl-shadow-btn: 0 4px 16px rgba(0, 0, 0, 0.12);
+  --gl-shadow-btn-primary: 0 6px 24px color-mix(in srgb, var(--gl-color-primary-mid) 35%, transparent),
+                             0 2px 8px rgba(0, 0, 0, 0.15);
+  --gl-inset-strong: inset 0 1px 2px rgba(255, 255, 255, 0.25);
+  --gl-inset-milk: inset 0 1px 2px rgba(255, 255, 255, 0.40);
+  --gl-space-xl: 24px;
+  --gl-btn-height: 56px;
+  --gl-font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display',
+                             'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --gl-font-size-btn: 16px;
+  --gl-font-weight-semibold: 600;
+  --gl-transition: all 0.25s ease;
+}
+:host([data-spike-theme="light"]) {
+  --gl-color-primary: #e8852d;
+  --gl-color-primary-dark: #c96a1e;
+  --gl-color-primary-mid: color-mix(in srgb, var(--gl-color-primary) 52%, var(--gl-color-primary-dark));
+  --gl-color-text-on-light: #1a3a4a;
+  --gl-color-on-primary: #ffffff;
+  --gl-color-primary-on-surface: color-mix(in srgb, var(--gl-color-primary) 60%, #000000);
+  --gl-surface-milk: rgba(255, 255, 255, 0.85);
+  --gl-surface-milk-strong: rgba(255, 255, 255, 0.92);
+  --gl-border-milk: rgba(0, 0, 0, 0.10);
+  --gl-border-warm: color-mix(in srgb, var(--gl-color-primary) 30%, transparent);
+  --gl-focus-ring: var(--gl-color-primary-on-surface);
+  --gl-icon-on-primary: var(--gl-color-on-primary, #ffffff);
+  --gl-icon-on-secondary: #1a3a4a;
+  --gl-shadow-btn: 0 2px 10px rgba(0, 0, 0, 0.06);
+  --gl-shadow-btn-primary: 0 4px 16px color-mix(in srgb, var(--gl-color-primary) 25%, transparent),
+                             0 2px 6px rgba(0, 0, 0, 0.08);
+  --gl-inset-strong: inset 0 1px 2px rgba(255, 255, 255, 0.80);
+  --gl-inset-milk: inset 0 1px 2px rgba(255, 255, 255, 0.90);
+}
+.glass-button {
+  display: flex; align-items: center; justify-content: center;
+  gap: 10px; width: 100%; height: var(--gl-btn-height, 56px);
+  padding-inline: var(--gl-btn-padding-x, var(--gl-space-xl));
+  border: none; border-radius: var(--gl-btn-radius, var(--gl-radius-btn));
+  font-family: var(--gl-font-family);
+  font-size: var(--gl-font-size-btn);
+  font-weight: var(--gl-font-weight-semibold);
+  cursor: pointer; transition: var(--gl-transition);
+  outline: none; -webkit-tap-highlight-color: transparent;
+}
+
+
+.glass-button:focus-visible { outline: 2px solid var(--gl-focus-ring); outline-offset: 2px; }
+
+
+a.glass-button { display: inline-flex; text-decoration: none; }
+
+
+.glass-button[hidden] { display: none; }
+
+.glass-button svg,
+.glass-button ::slotted(svg) {
+  width: 20px; height: 20px; flex-shrink: 0;
+  fill: none; stroke: currentColor;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+
+
+.glass-button.pressed {
+  background: var(--gl-btn-primary-bg, linear-gradient(135deg,
+    var(--gl-color-primary) 0%, var(--gl-color-primary-mid) 50%,
+    var(--gl-color-primary-dark) 100%
+  ));
+  color: var(--gl-color-on-primary, #ffffff);
+  border: 1px solid var(--gl-border-warm);
+  box-shadow: var(--gl-shadow-btn-primary), var(--gl-inset-strong);
+}
+.glass-button.pressed svg,
+.glass-button.pressed ::slotted(svg) { fill: var(--gl-icon-on-primary); stroke: var(--gl-icon-on-primary); stroke-width: 0; }
+.glass-button.pressed:hover { transform: translateY(-1px); }
+.glass-button.pressed:active { transform: translateY(1px); }
+
+
+.glass-button:not(.pressed) {
+  background: linear-gradient(to bottom,
+    var(--gl-surface-milk-strong) 0%, var(--gl-surface-milk) 100%
+  );
+  backdrop-filter: blur(var(--gl-blur));
+  -webkit-backdrop-filter: blur(var(--gl-blur));
+  border: 1.5px solid var(--gl-border-milk);
+  color: var(--gl-color-text-on-light);
+  box-shadow: var(--gl-shadow-btn), var(--gl-inset-milk);
+}
+.glass-button:not(.pressed) svg,
+.glass-button:not(.pressed) ::slotted(svg) {
+  fill: none; stroke: var(--gl-icon-on-secondary);
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.glass-button:not(.pressed):hover { transform: translateY(-1px); }
+.glass-button:not(.pressed):active { transform: translateY(1px); }
+.glass-button:disabled,
+.glass-button[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.glass-button:disabled:is(:hover, :active),
+.glass-button[aria-disabled="true"]:is(:hover, :active) { transform: none; }
