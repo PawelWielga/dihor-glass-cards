@@ -12,12 +12,6 @@ EN: `dihor-glass-cards` is a glass-style Home Assistant card package. It adds re
 
 ## Co zawiera / What's Included
 
-### `dihor-clock-card`
-
-PL: Prosty, konfigurowalny zegar cyfrowy.
-
-EN: A simple configurable digital clock.
-
 ### `dihor-minecraft-card`
 
 PL: Karta do podglądu statusu serwera Minecraft.
@@ -41,6 +35,12 @@ EN: A large button for controlling a single entity, such as a light, switch, or 
 PL: Kompaktowy pilot TV dla encji `media_player` z ikoną aktualnej aplikacji.
 
 EN: A compact TV remote for a `media_player` entity with the current app icon.
+
+## Migracja po usunięciu zegara / Clock removal migration
+
+PL: Karta `custom:dihor-clock-card` została wycofana. Przed aktualizacją do wydania, które ją usuwa, usuń jej konfiguracje ze swoich dashboardów lub zastąp je wbudowanym zegarem Home Assistant, jeśli jest dostępny w Twojej wersji. Pozostałe karty nie wymagają migracji z tego powodu.
+
+EN: The `custom:dihor-clock-card` card has been discontinued. Before upgrading to the release that removes it, remove its configurations from your dashboards or replace them with the built-in Home Assistant clock if available in your version. The other cards do not require migration because of this change.
 
 ## Instalacja przez HACS / HACS Installation
 

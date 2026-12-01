@@ -28,10 +28,10 @@ Podstawowe zasady pracy agentów w repozytorium `dihor-glass-cards`.
   - `src/shared/styles/core.css`
   - `src/shared/styles/font.css`
 - Karty:
-  - `src/cards/clock/dihor-clock-card.ts`
   - `src/cards/minecraft/dihor-minecraft-card.ts`
   - `src/cards/person/dihor-person-card.ts`
   - `src/cards/toggle-button/dihor-toggle-button-card.ts`
+  - `src/cards/tv-remote/dihor-tv-remote-card.ts`
 - Manifest preview/docs: `src/cards/cards-docs.json`.
 - Skrypty operacyjne: `scripts/*`.
 

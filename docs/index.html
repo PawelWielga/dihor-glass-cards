@@ -8,7 +8,6 @@
   <link rel="stylesheet" href="index.css" />
   <link rel="stylesheet" href="cards/theme.css" />
   <link rel="stylesheet" href="cards/core.css" />
-  <link rel="stylesheet" href="cards/clock/dihor-clock-card.css" />
   <link rel="stylesheet" href="cards/person/dihor-person-card.css" />
   <link rel="stylesheet" href="cards/toggle-button/dihor-toggle-button-card.css" />
   <link rel="stylesheet" href="cards/minecraft/dihor-minecraft-card.css" />
@@ -220,16 +219,6 @@
     let activeCard = null;
 
     const DEMO_CARDS = [
-      {
-        id: 'clock',
-        name: 'Zegar 24h',
-        usage: [
-          { key: 'type', value: 'custom:dihor-clock-card' },
-          { key: 'hour_format', value: '24' },
-          { key: 'show_seconds', value: false },
-          { key: 'size', value: 1 },
-        ],
-      },
       {
         id: 'person',
         name: 'Osoba',
@@ -571,7 +560,6 @@
       setupLanguageToggle();
     });
   </script>
-  <script src="clock.js"></script>
 </body>
 
 </html>
