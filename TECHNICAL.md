@@ -10,7 +10,6 @@ EN: This file is for people developing the `dihor-glass-cards` package.
 - `TypeScript` - typed source code
 - `Rollup` - bundle build
 - `ESLint` - static checks
-- `Prettier` - source formatting
 - `Semantic Release` - release automation
 
 ## Development / Praca Deweloperska
@@ -18,8 +17,6 @@ EN: This file is for people developing the `dihor-glass-cards` package.
 PL:
 - `npm install` - instaluje zależności.
 - `npm run lint` - sprawdza kod TypeScript/JavaScript przez ESLint.
-- `npm run format:check` - sprawdza formatowanie Prettierem.
-- `npm run format` - formatuje pliki w `src/`.
 - `npx tsc --noEmit` - sprawdza typy.
 - `npm run build` - buduje `dist/dihor-glass-cards.js`.
 - `npm run prepare-docs` - kopiuje bundle i assety preview do `docs/`.
@@ -29,8 +26,6 @@ PL:
 EN:
 - `npm install` - installs dependencies.
 - `npm run lint` - checks TypeScript/JavaScript with ESLint.
-- `npm run format:check` - checks formatting with Prettier.
-- `npm run format` - formats files in `src/`.
 - `npx tsc --noEmit` - checks types.
 - `npm run build` - builds `dist/dihor-glass-cards.js`.
 - `npm run prepare-docs` - copies the bundle and preview assets into `docs/`.
@@ -127,7 +122,6 @@ EN: Before changing runtime code, manifests, or preview assets, run:
 
 ```powershell
 npm run lint
-npm run format:check
 npx tsc --noEmit
 npm run build
 npm run prepare-docs

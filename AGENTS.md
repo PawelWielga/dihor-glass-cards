@@ -67,7 +67,6 @@ Podstawowe zasady pracy agentów w repozytorium `dihor-glass-cards`.
 - Walidacja assets docs: `npm run check-docs-manifest`.
 - Lokalny preview: `npm run preview`.
 - Dev preview: `npm run dev`.
-- Formatowanie kodu: `npm run format`.
 
 ## 7) Standard weryfikacji zmian
 Po zmianach uruchom, jeśli dotyczy:

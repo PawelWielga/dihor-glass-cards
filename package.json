@@ -8,9 +8,7 @@
     "preview": "npx serve docs",
     "dev": "npm run prepare-docs && npm run preview",
     "semantic-release": "semantic-release",
-    "lint": "eslint \"src/**/*.{ts,js}\" --quiet",
-    "format": "prettier --write \"src/**/*.{ts,js,css,html}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,js,css,html}\""
+    "lint": "eslint \"src/**/*.{ts,js}\" --quiet"
   },
   "devDependencies": {
     "@rollup/plugin-node-resolve": "^16.0.1",
@@ -26,10 +24,8 @@
     "@typescript-eslint/eslint-plugin": "^8.54.0",
     "@typescript-eslint/parser": "^8.54.0",
     "eslint": "^8.57.1",
-    "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-lit": "^2.1.1",
     "glob": "^11.0.3",
-    "prettier": "^3.8.1",
     "rollup": "^2.79.2",
     "rollup-plugin-string": "^3.0.0",
     "semantic-release": "^25.0.3",

@@ -8,8 +8,7 @@
     "extends": [
         "eslint:recommended",
         "plugin:@typescript-eslint/recommended",
-        "plugin:lit/recommended",
-        "prettier"
+        "plugin:lit/recommended"
     ],
     "rules": {
         "@typescript-eslint/no-explicit-any": "warn",
