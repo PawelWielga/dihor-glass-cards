@@ -1,0 +1,81 @@
+export interface ResolvedAppIcon {
+  iconUrl: string;
+  appName?: string;
+}
+type Loader = (packageId: string, signal: AbortSignal) => Promise<ResolvedAppIcon>;
+type Entry = { value?: ResolvedAppIcon; expires: number };
+type Pending = { id: string; controller: AbortController; timeout: ReturnType<typeof setTimeout> };
+
+// One active request per card; timeout invalidates even non-abortable HA callApi results.
+export class AppIconResolver {
+  private cache = new Map<string, Entry>();
+  private pending?: Pending;
+
+  constructor(
+    private readonly changed: () => void,
+    private readonly timeoutMs = 10_000,
+    private readonly retryMs = 60_000,
+    private readonly maxEntries = 64
+  ) {}
+
+  get(id: string): ResolvedAppIcon | undefined {
+    const entry = this.cache.get(id);
+    return entry && entry.expires > Date.now() ? entry.value : undefined;
+  }
+
+  select(id: string | undefined, load: Loader): void {
+    if (this.pending && this.pending.id !== id) this.cancel();
+    if (!id || this.pending) return;
+    const cached = this.cache.get(id);
+    if (cached && cached.expires > Date.now()) return;
+
+    const controller = new AbortController();
+    const pending: Pending = {
+      id,
+      controller,
+      timeout: setTimeout(() => {
+        if (this.pending !== pending) return;
+        this.finish(pending, { expires: Date.now() + this.retryMs });
+        controller.abort();
+      }, this.timeoutMs),
+    };
+    this.pending = pending;
+    void Promise.resolve().then(() => {
+      if (this.pending !== pending) return undefined;
+      return load(id, controller.signal);
+    }).then(value => {
+      if (value) this.finish(pending, { value, expires: Date.now() + 24 * 60 * 60 * 1000 });
+    }, () => this.finish(pending, { expires: Date.now() + this.retryMs }));
+  }
+
+  retryFailures(): void {
+    for (const [id, entry] of this.cache) if (!entry.value) this.cache.delete(id);
+  }
+
+  cancel(): void {
+    const pending = this.pending;
+    if (!pending) return;
+    this.pending = undefined;
+    clearTimeout(pending.timeout);
+    pending.controller.abort();
+  }
+
+  reset(): void {
+    this.cancel();
+    this.cache.clear();
+  }
+
+  private finish(pending: Pending, entry: Entry): void {
+    if (this.pending !== pending) return;
+    clearTimeout(pending.timeout);
+    this.pending = undefined;
+    this.cache.delete(pending.id);
+    this.cache.set(pending.id, entry);
+    while (this.cache.size > this.maxEntries) {
+      const oldest = this.cache.keys().next().value;
+      if (oldest === undefined) break;
+      this.cache.delete(oldest);
+    }
+    if (entry.value) this.changed();
+  }
+}

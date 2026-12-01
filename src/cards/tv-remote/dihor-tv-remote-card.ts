@@ -3,6 +3,7 @@ import { state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { isUnavailable } from '../../shared/entity-utils';
 import { callEntityService } from '../../shared/service-utils';
+import { AppIconResolver, type ResolvedAppIcon } from '../../shared/app-icon-resolver';
 import { BaseCardConfig, BaseDihorCard } from '../../shared/base-card';
 import { registerCustomCard } from '../../shared/custom-card-registry';
 import type { HassEntity, HassFormField } from '../../../types/home-assistant';
@@ -27,11 +28,6 @@ type AppIcon =
       fallbackIcon: string;
     };
 
-type PlayStoreIconMetadata = {
-  iconUrl: string;
-  appName?: string;
-};
-
 export interface TvRemoteCardConfig extends BaseCardConfig {
   entity: string;
   name?: string;
@@ -47,15 +43,12 @@ export interface TvRemoteCardConfig extends BaseCardConfig {
 }
 
 export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
-  private resolvedPlayStoreIcons = new Map<string, PlayStoreIconMetadata>();
-  private pendingPlayStoreIcons = new Map<string, AbortController>();
-  private failedPlayStoreIcons = new Map<string, number>();
-  private resolverGeneration = 0;
+  private readonly iconResolver = new AppIconResolver(() => this.requestUpdate());
   @state() private failedImage?: string;
   @state() private serviceError?: string;
   private imageKey?: string;
   private retryImages = () => {
-    this.failedPlayStoreIcons.clear();
+    this.iconResolver.retryFailures();
     this.failedImage = undefined;
     this.requestUpdate();
   };
@@ -68,14 +61,8 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
 
   disconnectedCallback() {
     window.removeEventListener('online', this.retryImages);
-    this.cancelResolver();
+    this.iconResolver.cancel();
     super.disconnectedCallback();
-  }
-
-  private cancelResolver() {
-    this.resolverGeneration++;
-    for (const controller of this.pendingPlayStoreIcons.values()) controller.abort();
-    this.pendingPlayStoreIcons.clear();
   }
 
   protected willUpdate() {
@@ -89,15 +76,15 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
   }
 
   protected updated() {
-    if (!this.isConnected || !this.hass || this._config?.app_icon_source !== 'play_store') return;
+    if (!this.isConnected || !this.hass || !this._config) return;
     const entity = this.hass.states[this._config.entity];
-    if (!entity || isUnavailable(entity.state)) return;
-    const app = this.getAppName(entity);
+    const app = entity && !isUnavailable(entity.state) && !['off', 'standby'].includes(entity.state)
+      ? this.getAppName(entity) : undefined;
     const explicit = this.getMappedValue(app, this._config.app_image_urls);
     const local = this.getMappedValue(app, this._config.app_icons);
-    if (explicit || (local && this.isImageUrl(local))) return;
-    const packageId = this.getPackageId(app);
-    if (packageId && !this.resolvedPlayStoreIcons.has(packageId)) void this.resolvePlayStoreIcon(packageId);
+    const packageId = this._config.app_icon_source === 'play_store' && !explicit && !(local && this.isImageUrl(local))
+      ? this.getPackageId(app) : undefined;
+    this.iconResolver.select(packageId, (id, signal) => this.loadPlayStoreIcon(id, signal));
   }
 
   static get styles() {
@@ -111,9 +98,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
 
   setConfig(config: TvRemoteCardConfig) {
     TvRemoteCard.validateConfig(config);
-    this.cancelResolver();
-    this.resolvedPlayStoreIcons.clear();
-    this.failedPlayStoreIcons.clear();
+    this.iconResolver.reset();
     this.failedImage = undefined;
     this.serviceError = undefined;
     super.setConfig(config);
@@ -392,7 +377,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
     this.serviceError = undefined;
     const result = await callEntityService(this.hass, entity, 'media_player', service, serviceData);
     if (!result.ok && result.reason === 'failed') {
-      console.warn('[dihor-tv-remote-card] Media player action failed', result.error);
+      console.warn('[dihor-tv-remote-card] Media player action failed');
       if (this.isConnected && this._config.entity === entity) this.serviceError = 'TV command failed';
     }
   }
@@ -436,7 +421,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
     }
 
     if (this._config.app_icon_source === 'play_store' && packageId) {
-      const resolvedIcon = this.resolvedPlayStoreIcons.get(packageId)?.iconUrl;
+      const resolvedIcon = this.iconResolver.get(packageId)?.iconUrl;
 
       if (resolvedIcon) {
         return {
@@ -485,33 +470,21 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
     return /^https?:\/\//i.test(value) || value.startsWith('data:image/') || /^\/(?!\/)/.test(value);
   }
 
-  private async resolvePlayStoreIcon(packageId: string) {
-    if (this.pendingPlayStoreIcons.has(packageId)) return;
-    if ((this.failedPlayStoreIcons.get(packageId) ?? 0) > Date.now()) return;
-
-    const controller = new AbortController();
-    const generation = this.resolverGeneration;
-    this.pendingPlayStoreIcons.set(packageId, controller);
-    const current = () => this.isConnected && generation === this.resolverGeneration && !controller.signal.aborted;
-
-    try {
-      const resolverUrl = this._config.icon_resolver_url || '/api/dihor-glass-cards/play-icon';
-      const url = new URL(resolverUrl, window.location.origin);
-      if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Unsupported resolver protocol');
-      url.searchParams.set('package_id', packageId);
-      const data = await this.callIconResolver(url, controller.signal);
-      if (!current()) return;
-      const iconUrl = typeof data.icon_url === 'string' ? data.icon_url : undefined;
-      const appName = typeof data.app_name === 'string' ? data.app_name : undefined;
-      if (!iconUrl || !this.isImageUrl(iconUrl)) throw new Error('Invalid icon URL');
-      this.resolvedPlayStoreIcons.set(packageId, { iconUrl, appName });
-      this.failedPlayStoreIcons.delete(packageId);
-      this.requestUpdate();
-    } catch {
-      if (current()) this.failedPlayStoreIcons.set(packageId, Date.now() + 60_000);
-    } finally {
-      if (this.pendingPlayStoreIcons.get(packageId) === controller) this.pendingPlayStoreIcons.delete(packageId);
+  private async loadPlayStoreIcon(packageId: string, signal: AbortSignal): Promise<ResolvedAppIcon> {
+    const resolverUrl = this._config.icon_resolver_url || '/api/dihor-glass-cards/play-icon';
+    const url = new URL(resolverUrl, window.location.origin);
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+      throw new Error('Unsupported resolver URL');
     }
+    if (window.location.protocol === 'https:' && url.protocol === 'http:') {
+      throw new Error('Mixed-content resolver is not supported');
+    }
+    url.searchParams.set('package_id', packageId);
+    const data = await this.callIconResolver(url, signal);
+    const iconUrl = typeof data?.icon_url === 'string' ? data.icon_url : undefined;
+    const appName = typeof data?.app_name === 'string' ? data.app_name : undefined;
+    if (!iconUrl || !this.isImageUrl(iconUrl)) throw new Error('Invalid icon URL');
+    return { iconUrl, appName };
   }
 
   private async callIconResolver(url: URL, signal: AbortSignal): Promise<{
@@ -531,7 +504,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
     const packageId = this.getPackageId(appName);
     if (!packageId) return appName;
 
-    return this.resolvedPlayStoreIcons.get(packageId)?.appName || appName;
+    return this.iconResolver.get(packageId)?.appName || appName;
   }
 
   private getPackageId(appName: string | undefined) {
