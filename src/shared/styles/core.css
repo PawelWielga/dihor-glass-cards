@@ -110,14 +110,13 @@ ha-card {
   opacity: var(--dihor-shine-opacity);
 }
 
-
-
 .glass-glow {
   position: absolute;
   top: -16px;
   right: -16px;
   width: 64px;
-  height: 64px;  background: var(--dihor-toggle-active-glow);
+  height: 64px;
+  background: var(--dihor-toggle-active-glow);
 
   filter: blur(40px);
   pointer-events: none;

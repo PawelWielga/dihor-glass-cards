@@ -125,15 +125,15 @@ export class MinecraftCard extends BaseDihorCard<MinecraftCardConfig> {
         <div class="glass-shine"></div>
         <div class="dihor-card-header">
           <div class="dihor-card-title">
-            <ha-icon class="dihor-icon" icon="mdi:minecraft"></ha-icon> ${title}
+            <ha-icon class="dihor-icon" icon="mdi:minecraft"></ha-icon><span class="dihor-title-text">${title}</span>
           </div>
-          <div class="dihor-badge ${statusClass}">${statusText}</div>
+          <div class="dihor-badge ${statusClass}" role="status">${statusText}</div>
         </div>
 
         <div class="dihor-card-content">
           <div class="server-info-row">
             <span class="info-label">MOTD</span>
-            <span class="info-value">${worldMessage}</span>
+            <span class="info-value" title=${worldMessage}>${worldMessage}</span>
           </div>
 
           <div class="server-stats-grid">

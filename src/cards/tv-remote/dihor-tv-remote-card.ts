@@ -258,8 +258,8 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
           <div class="tv-remote-app">
             <div class="tv-remote-app-icon">${this.renderAppIcon(appIcon, appName)}</div>
             <div class="tv-remote-app-info">
-              <div class="tv-remote-app-name">${unavailable ? 'Unavailable' : off ? 'Off' : displayAppName || 'TV'}</div>
-              ${showName ? html`<div class="tv-remote-tv-name">${name}</div>` : nothing}
+              <div class="tv-remote-app-name" title=${unavailable ? 'Unavailable' : off ? 'Off' : displayAppName || 'TV'}>${unavailable ? 'Unavailable' : off ? 'Off' : displayAppName || 'TV'}</div>
+              ${showName ? html`<div class="tv-remote-tv-name" title=${name}>${name}</div>` : nothing}
             </div>
           </div>
 

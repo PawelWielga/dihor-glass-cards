@@ -12,7 +12,7 @@
 
 .glass-button-wrapper {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(44px, 1fr) auto;
   align-items: center;
   justify-items: stretch;
   gap: 6px;
@@ -115,7 +115,7 @@
 
 .glass-button:focus-visible {
   outline: 2px solid var(--dihor-focus-ring);
-  outline-offset: 3px;
+  outline-offset: -3px;
 }
 
 .glass-button.unavailable {
@@ -154,7 +154,7 @@
   min-width: 0;
   font-size: 0.95rem;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.15;
   color: var(--dihor-toggle-label-color);
   text-shadow: none;
   transition: color var(--dihor-color-transition-duration) ease;
@@ -178,7 +178,7 @@
   color: var(--dihor-toggle-label-color);
   text-shadow: none;
   transition: color var(--dihor-color-transition-duration) ease;
-  max-width: 6rem;
+  max-width: 100%;
   text-align: center;
   overflow-wrap: anywhere;
 }

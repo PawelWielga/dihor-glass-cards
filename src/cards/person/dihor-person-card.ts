@@ -43,6 +43,9 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
   @state() private failedAvatar?: string;
   private avatarKey?: string;
   private retryAvatar = () => { this.failedAvatar = undefined; };
+  private onVisibilityChange = () => {
+    if (document.visibilityState === 'visible') this.retryAvatar();
+  };
 
   static get styles() {
     return [
@@ -56,6 +59,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
   setConfig(config: PersonCardConfig) {
     PersonCard.validateConfig(config);
     this.actions.reset();
+    if (this._config?.entity !== config.entity || this._config?.show_entity_picture === false) this.retryAvatar();
     super.setConfig(config);
   }
 
@@ -303,11 +307,13 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
     super.connectedCallback();
     this.retryAvatar();
     window.addEventListener('online', this.retryAvatar);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
     window.removeEventListener('online', this.retryAvatar);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.actions.reset();
   }
 
@@ -384,14 +390,19 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
       showLastChanged && state.last_changed
         ? this.formatLastChanged(state.last_changed)
         : undefined;
-    const ariaLabel = showState ? `${name}, ${location}` : name;
+    const config = this.buildActionConfig();
+    const interactive = [config.tap_action, config.hold_action, config.double_tap_action]
+      .some(action => Boolean(action.action && action.action !== 'none'));
+    const ariaLabel = [name, showState ? location : undefined, showPhone ? phoneName : undefined,
+      showBattery && batteryText ? `${batteryText.label}, ${batteryText.chargingLabel}` : undefined]
+      .filter(Boolean).join(', ');
 
     return html`
       <ha-card
-        class="glass-card person-card ${statusClass}"
-        tabindex="0"
-        role="button"
-        aria-label=${ariaLabel}
+        class="glass-card person-card ${statusClass} ${interactive ? 'is-interactive' : ''}"
+        tabindex=${interactive ? '0' : nothing}
+        role=${interactive ? 'button' : nothing}
+        aria-label=${interactive ? ariaLabel : nothing}
         @pointerdown=${this.actions.pointerDown}
         @pointermove=${this.actions.pointerMove}
         @pointerup=${this.actions.pointerUp}
@@ -424,7 +435,7 @@ export class PersonCard extends BaseDihorCard<PersonCardConfig> {
               ${showPhone && phoneName
                 ? html`<div class="person-phone">
                     ${this.renderPhoneIcon(phoneIcon)}
-                    <span>${phoneName}</span>
+                    <span class="person-phone-name" title=${phoneName}>${phoneName}</span>
                     ${phoneBatteryText
                       ? html`<span
                           title=${phoneBatteryText.chargingLabel}

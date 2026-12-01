@@ -3,6 +3,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  flex-wrap: wrap;
   gap: var(--dihor-control-gap);
   margin-bottom: calc(var(--dihor-content-gap) * 0.75);
   padding-bottom: calc(var(--dihor-content-gap) * 0.5);
@@ -14,6 +15,7 @@
   align-items: center;
   gap: calc(var(--dihor-control-gap) * 0.75);
   min-width: 0;
+  flex: 1 1 100px;
   margin: 0;
   color: var(--dihor-title-color);
   font-size: 19px;
@@ -21,6 +23,8 @@
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
+
+.dihor-title-text { min-width: 0; overflow-wrap: anywhere; }
 
 .dihor-icon {
   display: inline-flex;
@@ -35,7 +39,7 @@
 
 .dihor-badge {
   flex: 0 0 auto;
-  color: white;
+  color: #141414;
   background: var(--dihor-badge-online-bg);
   border-radius: 999px;
   padding: 4px 9px;
@@ -68,6 +72,9 @@
 
 .info-label,
 .stat-label {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   color: var(--dihor-subtitle-color);
   font-size: 11px;
   font-weight: 700;
@@ -127,7 +134,7 @@
 @supports (container-type: inline-size) {
   :host { container-type: inline-size; }
   @container (max-width: 360px) {
-    .dihor-card { --dihor-card-padding: 8px; }
+    .dihor-card { --dihor-card-padding: 8px; overflow-y: auto; }
     .dihor-card-title { font-size: 16px; }
     .server-stats-grid { gap: 6px; }
     .stat-item { padding-inline: 4px; min-height: 48px; }
@@ -138,7 +145,7 @@
 
 @supports not (container-type: inline-size) {
   @media (max-width: 360px) {
-    .dihor-card { --dihor-card-padding: 8px; }
+    .dihor-card { --dihor-card-padding: 8px; overflow-y: auto; }
     .dihor-card-title { font-size: 16px; }
     .server-stats-grid { gap: 6px; }
     .stat-item { padding-inline: 4px; min-height: 48px; }
@@ -148,6 +155,6 @@
 }
 
 .dihor-badge-unknown {
-  color: var(--primary-text-color, #fff);
-  background: var(--disabled-text-color, #6b7280);
+  color: #fff;
+  background: #525a67;
 }
