@@ -131,6 +131,7 @@ EN: `phone_icon` lets you manually force the phone icon, for example `android`, 
 ```yaml
 type: custom:dihor-tv-remote-card
 entity: media_player.living_room_tv
+app_entity: media_player.living_room_android_tv
 name: Salon TV
 app_icons:
   Netflix: mdi:netflix
@@ -151,6 +152,10 @@ show_mute: true
 PL: Karta steruje telewizorem przez standardowe usługi `media_player`: włącz/wyłącz, głośniej/ciszej, następny/poprzedni program oraz mute. Ikona aplikacji jest dobierana z mapy `app_icons` na podstawie atrybutów `app_name`, `source` albo `media_title`.
 
 EN: The card controls the TV through standard `media_player` services: power, volume up/down, next/previous program, and mute. The app icon is selected from the `app_icons` map using `app_name`, `source`, or `media_title` attributes.
+
+PL: Jeśli encja sterująca (np. Sony Bravia) nie podaje uruchomionej aplikacji, ustaw `app_entity` na drugą encję tego samego telewizora, która ją zna (np. Android TV Remote albo Google Cast). Karta nadal steruje telewizorem przez `entity`, a nazwę i ikonę aplikacji (`app_name` / `app_id`) bierze z `app_entity`. Popularne aplikacje Android TV (YouTube, Netflix, Spotify, Plex, Kodi, Twitch, Disney+, Prime Video, Max) mają wbudowaną ikonę i nazwę, więc działają bez dodatkowej konfiguracji; własne wpisy w `app_icons` mają pierwszeństwo.
+
+EN: If the control entity (e.g. Sony Bravia) does not report the running app, set `app_entity` to another entity of the same TV that does (e.g. Android TV Remote or Google Cast). The card still controls the TV through `entity`, but reads the app name and icon (`app_name` / `app_id`) from `app_entity`. Common Android TV apps (YouTube, Netflix, Spotify, Plex, Kodi, Twitch, Disney+, Prime Video, Max) have a built-in icon and name, so they work without extra configuration; your own `app_icons` entries take precedence.
 
 PL: Jeśli ustawisz `app_icon_source: google_favicon`, karta spróbuje pobrać ikonę z Google Favicon na podstawie domen z `app_domains`. Gdy domena nie jest skonfigurowana albo obraz nie załaduje się, użyje lokalnej ikony z `app_icons` lub `default_app_icon`.
 
