@@ -6,6 +6,7 @@ import { callEntityService } from '../../shared/service-utils';
 import { AppIconResolver, type ResolvedAppIcon } from '../../shared/app-icon-resolver';
 import { BaseCardConfig, BaseDihorCard } from '../../shared/base-card';
 import { registerCustomCard } from '../../shared/custom-card-registry';
+import { findKnownTvApp } from './known-tv-apps';
 import type { HassEntity, HassFormField } from '../../../types/home-assistant';
 import cardCssStr from './dihor-tv-remote-card.css';
 
@@ -30,6 +31,7 @@ type AppIcon =
 
 export interface TvRemoteCardConfig extends BaseCardConfig {
   entity: string;
+  app_entity?: string;
   name?: string;
   app_icon_source?: 'local' | 'google_favicon' | 'play_store';
   app_icons?: Record<string, string>;
@@ -141,6 +143,14 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
           },
         },
         {
+          name: 'app_entity',
+          selector: {
+            entity: {
+              domain: 'media_player',
+            },
+          },
+        },
+        {
           name: 'name',
           selector: {
             text: {},
@@ -191,6 +201,8 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
         switch (schema.name) {
           case 'entity':
             return 'TV Entity';
+          case 'app_entity':
+            return 'App Info Entity';
           case 'name':
             return 'Custom Name';
           case 'app_icon_source':
@@ -208,6 +220,8 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
         switch (schema.name) {
           case 'entity':
             return 'Media player entity to control';
+          case 'app_entity':
+            return 'Optional media player that reports the running app (e.g. Android TV Remote or Cast)';
           case 'name':
             return 'Optional custom TV label';
           case 'app_icon_source':
@@ -398,14 +412,24 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
   }
 
   private getActiveAppName(state: HassEntity) {
-    return isUnavailable(state.state) || ['off', 'standby'].includes(state.state)
-      ? undefined
-      : this.getAppName(state);
+    if (this.isInactive(state)) return undefined;
+
+    const appEntity = this._config.app_entity ? this.hass?.states[this._config.app_entity] : undefined;
+    const appFromAppEntity = appEntity && !this.isInactive(appEntity) ? this.getAppName(appEntity) : undefined;
+
+    return appFromAppEntity || this.getAppName(state);
+  }
+
+  private isInactive(state: HassEntity) {
+    return isUnavailable(state.state) || ['off', 'standby'].includes(state.state);
   }
 
   private getAppName(state: HassEntity) {
     const appName =
-      state.attributes.app_name || state.attributes.source || state.attributes.media_title;
+      state.attributes.app_name ||
+      state.attributes.app_id ||
+      state.attributes.source ||
+      state.attributes.media_title;
 
     return typeof appName === 'string' && appName.trim() ? appName.trim() : undefined;
   }
@@ -456,7 +480,7 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
 
     return {
       type: 'mdi',
-      value: this.getMdiIcon(localIcon) || defaultIcon,
+      value: this.getMdiIcon(localIcon) || findKnownTvApp(appName)?.icon || defaultIcon,
     };
   }
 
@@ -523,9 +547,9 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
 
   private getDisplayAppName(appName: string | undefined) {
     const packageId = this.getPackageId(appName);
-    if (!packageId) return appName;
+    const resolvedName = packageId ? this.iconResolver.get(packageId)?.appName : undefined;
 
-    return this.iconResolver.get(packageId)?.appName || appName;
+    return resolvedName || findKnownTvApp(appName)?.name || appName;
   }
 
   private getPackageId(appName: string | undefined) {
@@ -546,6 +570,14 @@ export class TvRemoteCard extends BaseDihorCard<TvRemoteCardConfig> {
 
     if (!config.entity.startsWith('media_player.')) {
       throw new Error('entity must be a media_player entity');
+    }
+
+    if (
+      config.app_entity !== undefined &&
+      config.app_entity !== '' &&
+      (typeof config.app_entity !== 'string' || !config.app_entity.startsWith('media_player.'))
+    ) {
+      throw new Error('app_entity must be a media_player entity');
     }
 
     if (config.app_icons && typeof config.app_icons !== 'object') {
