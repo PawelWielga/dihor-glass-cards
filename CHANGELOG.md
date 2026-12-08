@@ -1,3 +1,10 @@
+# [4.7.0](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.6.2...v4.7.0) (2026-12-08)
+
+
+### Features
+
+* **tv-remote:** show running app from a separate app_entity ([#96](https://github.com/PawelWielga/dihor-glass-cards/issues/96)) ([2f35c88](https://github.com/PawelWielga/dihor-glass-cards/commit/2f35c88efa268fae2d3ecf78acfc0b064645920d))
+
 ## [4.6.2](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.6.1...v4.6.2) (2026-12-01)
 
 
