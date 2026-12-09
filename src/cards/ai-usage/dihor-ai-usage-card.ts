@@ -27,8 +27,8 @@ const PROVIDERS: Record<string, { name: string; icon: string }> = {
 };
 
 const TEXT = {
-  en: { resetsIn: 'resets in', resetDue: 'reset due', empty: 'No usage sensors found. Install the Dihor AI Usage integration.', unavailable: 'unavailable' },
-  pl: { resetsIn: 'reset za', resetDue: 'reset wkrótce', empty: 'Brak sensorów. Zainstaluj integrację Dihor AI Usage.', unavailable: 'niedostępne' },
+  en: { resetsIn: 'reset', resetDue: 'reset due', empty: 'No usage sensors found. Install the Dihor AI Usage integration.', unavailable: 'unavailable' },
+  pl: { resetsIn: 'reset', resetDue: 'reset wkrótce', empty: 'Brak sensorów. Zainstaluj integrację Dihor AI Usage.', unavailable: 'niedostępne' },
 };
 
 export class AiUsageCard extends BaseDihorCard<AiUsageCardConfig> {
