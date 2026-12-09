@@ -1,3 +1,10 @@
+## [4.9.2](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.9.1...v4.9.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **branding:** show the rear card through frosted glass ([151e0e1](https://github.com/PawelWielga/dihor-glass-cards/commit/151e0e11ca2c2ef77ad65cd0045392b31e23b61c))
+
 ## [4.9.1](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.9.0...v4.9.1) (2026-12-09)
 
 
