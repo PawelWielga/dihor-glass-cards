@@ -1,3 +1,10 @@
+## [4.8.1](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.8.0...v4.8.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **hacs:** display name without Dihor prefix ([88e1014](https://github.com/PawelWielga/dihor-glass-cards/commit/88e10144261f93d53862c6a17eb955ba53775c45))
+
 # [4.8.0](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.7.0...v4.8.0) (2026-12-09)
 
 
