@@ -1,3 +1,10 @@
+# [4.9.0](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.8.1...v4.9.0) (2026-12-09)
+
+
+### Features
+
+* **ai-usage:** compact layout with inline reset countdown ([#99](https://github.com/PawelWielga/dihor-glass-cards/issues/99)) ([096f9e8](https://github.com/PawelWielga/dihor-glass-cards/commit/096f9e8c4e9be5393b296aee8f8a382157e54955))
+
 ## [4.8.1](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.8.0...v4.8.1) (2026-12-09)
 
 

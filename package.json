@@ -1,6 +1,6 @@
 {
   "name": "dihor-glass-cards",
-  "version": "4.8.1",
+  "version": "4.9.0",
   "scripts": {
     "build": "rollup -c",
     "prepare-docs": "node scripts/prepare-docs.js",
