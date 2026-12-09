@@ -1,3 +1,10 @@
+## [4.9.1](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.9.0...v4.9.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **ai-usage:** center provider icons ([#100](https://github.com/PawelWielga/dihor-glass-cards/issues/100)) ([795dea3](https://github.com/PawelWielga/dihor-glass-cards/commit/795dea34f3c0b968d8eedfa1febf19b74fed6449))
+
 # [4.9.0](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.8.1...v4.9.0) (2026-12-09)
 
 
