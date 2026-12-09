@@ -61,6 +61,7 @@
   height: 22px;
   flex: 0 0 auto;
   border-radius: 7px;
+  line-height: 0;
   color: var(--dihor-title-color);
   background: var(--dihor-card-bg);
   border: 1px solid var(--dihor-card-border-color);
@@ -68,8 +69,12 @@
 
 .ai-usage-provider-icon ha-icon {
   --mdc-icon-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 14px;
   height: 14px;
+  line-height: 0;
 }
 
 .ai-usage-provider-name {
