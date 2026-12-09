@@ -308,6 +308,14 @@
           { key: 'app_icon_source', value: 'local' },
         ],
       },
+      {
+        id: 'ai-usage',
+        name: 'AI Usage',
+        usage: [
+          { key: 'type', value: 'custom:dihor-ai-usage-card' },
+          { key: 'title', value: 'AI' },
+        ],
+      },
     ];
 
     // --- MOCK HOME ASSISTANT OBJECT ---
@@ -363,6 +371,12 @@
             supported_features: 1464
           }
         },
+        // AI usage mock data (dihor_ai_usage integration)
+        "sensor.claude_5h": { state: "37", attributes: { integration: "dihor_ai_usage", provider: "claude", label: "5h", kind: "session", plan: "Max", resets_at: new Date(Date.now() + 86 * 60000).toISOString() } },
+        "sensor.claude_weekly": { state: "64", attributes: { integration: "dihor_ai_usage", provider: "claude", label: "Weekly", kind: "weekly", plan: "Max", resets_at: new Date(Date.now() + 3 * 86400000 + 5 * 3600000).toISOString() } },
+        "sensor.claude_weekly_opus": { state: "91", attributes: { integration: "dihor_ai_usage", provider: "claude", label: "Weekly Opus", kind: "weekly", plan: "Max", resets_at: new Date(Date.now() + 3 * 86400000 + 5 * 3600000).toISOString() } },
+        "sensor.codex_5h": { state: "12", attributes: { integration: "dihor_ai_usage", provider: "codex", label: "5h", kind: "session", plan: "plus", resets_at: new Date(Date.now() + 4 * 3600000).toISOString() } },
+        "sensor.codex_weekly": { state: "48", attributes: { integration: "dihor_ai_usage", provider: "codex", label: "Weekly", kind: "weekly", plan: "plus", resets_at: new Date(Date.now() + 5 * 86400000).toISOString() } },
         // Minecraft Mock Data
         "server_minecraft_status": { state: "online" },
         "server_minecraft_world_message": { state: "Survival Server" },

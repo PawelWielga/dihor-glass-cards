@@ -1,0 +1,156 @@
+.ai-usage-card {
+  --dihor-usage-ok: var(--success-color, #43a047);
+  --dihor-usage-warn: var(--warning-color, #ffa000);
+  --dihor-usage-high: var(--error-color, #e53935);
+  --dihor-usage-track: rgba(127, 127, 127, 0.18);
+}
+
+.ai-usage-content {
+  display: grid;
+  gap: 14px;
+  padding: var(--dihor-card-padding);
+}
+
+.ai-usage-title {
+  color: var(--dihor-title-color);
+  font-size: 1.05rem;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.ai-usage-provider {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03)),
+    var(--dihor-stat-bg);
+  border: 1px solid var(--dihor-stat-border-color);
+  box-shadow: inset 0 1px 0 var(--dihor-glass-inner-border);
+}
+
+.ai-usage-provider-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ai-usage-provider-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border-radius: 9px;
+  color: var(--dihor-title-color);
+  background: var(--dihor-card-bg);
+  border: 1px solid var(--dihor-card-border-color);
+}
+
+.ai-usage-provider-icon ha-icon {
+  --mdc-icon-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+
+.ai-usage-provider-name {
+  color: var(--dihor-title-color);
+  font-size: 1rem;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.ai-usage-plan {
+  margin-left: auto;
+  padding: 2px 9px;
+  border-radius: 999px;
+  color: var(--dihor-subtitle-color);
+  border: 1px solid var(--dihor-card-border-color);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.ai-usage-row {
+  display: grid;
+  gap: 5px;
+  --dihor-usage-color: var(--dihor-usage-ok);
+}
+
+.ai-usage-row.level-warn {
+  --dihor-usage-color: var(--dihor-usage-warn);
+}
+
+.ai-usage-row.level-high {
+  --dihor-usage-color: var(--dihor-usage-high);
+}
+
+.ai-usage-row.level-unknown {
+  --dihor-usage-color: var(--dihor-subtitle-color);
+  opacity: 0.7;
+}
+
+.ai-usage-row-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ai-usage-label {
+  min-width: 0;
+  color: var(--dihor-title-color);
+  font-size: 0.88rem;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-usage-percent {
+  flex: 0 0 auto;
+  color: var(--dihor-usage-color);
+  font-size: 0.92rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-usage-bar {
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--dihor-usage-track);
+}
+
+.ai-usage-bar-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--dihor-usage-color);
+  transition:
+    width var(--dihor-color-transition-duration) ease,
+    background-color var(--dihor-color-transition-duration) ease;
+}
+
+.ai-usage-reset {
+  min-height: 1em;
+  color: var(--dihor-subtitle-color);
+  font-size: 0.74rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-usage-empty {
+  color: var(--dihor-subtitle-color);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-usage-bar-fill {
+    transition: none;
+  }
+}
