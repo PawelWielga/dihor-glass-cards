@@ -28,6 +28,8 @@ export interface HassFormField {
 
 export interface HomeAssistant {
   states: Record<string, HassEntity | undefined>;
+  language?: string;
+  localize?(key: string): string | undefined;
   themes?: {
     darkMode?: boolean;
   };
