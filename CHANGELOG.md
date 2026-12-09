@@ -1,3 +1,10 @@
+# [4.8.0](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.7.0...v4.8.0) (2026-12-09)
+
+
+### Features
+
+* **ai-usage:** add Claude and Codex subscription usage card ([#97](https://github.com/PawelWielga/dihor-glass-cards/issues/97)) ([de0dcfb](https://github.com/PawelWielga/dihor-glass-cards/commit/de0dcfb2118056cd96b2121caf5e5d3de1935e48))
+
 # [4.7.0](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.6.2...v4.7.0) (2026-12-08)
 
 
