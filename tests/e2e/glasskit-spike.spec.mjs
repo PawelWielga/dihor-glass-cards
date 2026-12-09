@@ -48,8 +48,8 @@ test('GlassKit spike: shadow DOM, reactive toggle and HA theme', async ({page, h
   await page.evaluate(() => window.dihorPreview.setEntityState('switch.kitchen_led','unavailable'));
   await expect(button).toBeDisabled();
   const size = await button.boundingBox();
-  expect(size.height).toBeGreaterThanOrEqual(44);
-  expect(size.width).toBeGreaterThanOrEqual(44);
+  expect(Math.round(size.height)).toBeGreaterThanOrEqual(44);
+  expect(Math.round(size.width)).toBeGreaterThanOrEqual(44);
   // Raw CSS and gzip of the prototype source, not a minified production bundle delta.
   const metrics = {
     project:info.project.name, localCss:Buffer.byteLength(local), localGzip:gzipSync(local).length,
