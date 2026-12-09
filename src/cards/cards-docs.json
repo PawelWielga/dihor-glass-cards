@@ -551,5 +551,61 @@
         ]
       }
     ]
+  },
+  {
+    "id": "ai-usage",
+    "folder": "ai-usage",
+    "name": "dihor-ai-usage-card",
+    "icon": "mdi:gauge",
+    "preview": {
+      "css": "dihor-ai-usage-card.css"
+    },
+    "subtitle": {
+      "pl": "Limity subskrypcji Claude i Codex",
+      "en": "Claude and Codex subscription limits"
+    },
+    "usage": [
+      {
+        "key": "type",
+        "value": "custom:dihor-ai-usage-card"
+      },
+      {
+        "key": "title",
+        "value": "AI"
+      },
+      {
+        "key": "show_plan",
+        "value": true
+      },
+      {
+        "key": "show_reset_date",
+        "value": true
+      }
+    ],
+    "variants": [
+      {
+        "name": {
+          "pl": "Wybrane sensory",
+          "en": "Selected sensors"
+        },
+        "usage": [
+          {
+            "key": "type",
+            "value": "custom:dihor-ai-usage-card"
+          },
+          {
+            "key": "entities",
+            "value": [
+              "sensor.claude_5h",
+              "sensor.claude_weekly"
+            ]
+          },
+          {
+            "key": "show_reset_date",
+            "value": false
+          }
+        ]
+      }
+    ]
   }
 ]

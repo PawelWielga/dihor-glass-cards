@@ -14,6 +14,12 @@ EN: `dihor-glass-cards` is a glass-style Home Assistant card package. It adds re
 
 ## Co zawiera / What's Included
 
+### `dihor-ai-usage-card`
+
+PL: Wykorzystanie subskrypcji Claude i Codex: limity 5h, tygodniowe i per model z odliczaniem do resetu. Dane dostarcza integracja [dihor-ha-ai-usage](https://github.com/PawelWielga/dihor-ha-ai-usage).
+
+EN: Claude and Codex subscription usage: 5-hour, weekly and per-model limits with reset countdowns. Data comes from the [dihor-ha-ai-usage](https://github.com/PawelWielga/dihor-ha-ai-usage) integration.
+
 ### `dihor-minecraft-card`
 
 PL: Karta do podglądu statusu serwera Minecraft.
@@ -176,6 +182,24 @@ EN: Icon requests time out after 10 seconds, with a 60-second cooldown after fai
 PL: Helper do trybu `play_store` jest osobną integracją HACS: `dihor-ha-tv-remote-card-helper`. Dodaj repo jako custom repository typu `Integration`, zainstaluj, zrestartuj Home Assistant i dodaj `Dihor TV Remote Card Helper` w `Settings -> Devices & services`. Nie trzeba nic dopisywać do `configuration.yaml`.
 
 EN: The `play_store` helper is a separate HACS integration: `dihor-ha-tv-remote-card-helper`. Add that repository as a custom repository of type `Integration`, install it, restart Home Assistant, and add `Dihor TV Remote Card Helper` in `Settings -> Devices & services`. You do not need to edit `configuration.yaml`.
+
+### AI Usage
+
+```yaml
+type: custom:dihor-ai-usage-card
+title: AI
+show_plan: true
+show_reset_date: true
+# entities:            # opcjonalnie / optional
+#   - sensor.claude_5h
+#   - sensor.claude_weekly
+#   - sensor.codex_5h
+#   - sensor.codex_weekly
+```
+
+PL: Najpierw zainstaluj integrację [dihor-ha-ai-usage](https://github.com/PawelWielga/dihor-ha-ai-usage) i zaloguj się do Claude i/lub Codex. Bez `entities` karta sama znajdzie wszystkie sensory tej integracji, pogrupuje je według dostawcy i posortuje (5h, tydzień, miesiąc). Pasek zmienia kolor od 60% i 85% zużycia. Pod paskiem widać odliczanie do resetu i jego dzień/godzinę (`show_reset_date: false` ukrywa datę).
+
+EN: Install the [dihor-ha-ai-usage](https://github.com/PawelWielga/dihor-ha-ai-usage) integration first and log in to Claude and/or Codex. Without `entities`, the card discovers all sensors of that integration, groups them by provider and sorts them (5h, weekly, monthly). The bar changes colour at 60% and 85% usage. Below each bar you see the reset countdown and its day/time (`show_reset_date: false` hides the date).
 
 ## Dopasowanie do dashboardu / Dashboard Fit
 

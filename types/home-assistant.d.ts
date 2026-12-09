@@ -31,6 +31,10 @@ export interface HomeAssistant {
   themes?: {
     darkMode?: boolean;
   };
+  language?: string;
+  locale?: {
+    language?: string;
+  };
   callService(
     domain: string,
     service: string,
@@ -44,7 +48,7 @@ export interface HomeAssistant {
 }
 
 export interface LovelaceGridOptions {
-  rows?: number;
+  rows?: number | 'auto';
   min_rows?: number;
   max_rows?: number;
   columns?: number | 'full';
