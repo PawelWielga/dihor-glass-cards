@@ -197,9 +197,9 @@ show_reset_date: true
 #   - sensor.codex_weekly
 ```
 
-PL: Najpierw zainstaluj integrację [dihor-ha-ai-usage](https://github.com/PawelWielga/dihor-ha-ai-usage) i zaloguj się do Claude i/lub Codex. Bez `entities` karta sama znajdzie wszystkie sensory tej integracji, pogrupuje je według dostawcy i posortuje (5h, tydzień, miesiąc). Pasek zmienia kolor od 60% i 85% zużycia. Pod paskiem widać odliczanie do resetu i jego dzień/godzinę (`show_reset_date: false` ukrywa datę).
+PL: Najpierw zainstaluj integrację [dihor-ha-ai-usage](https://github.com/PawelWielga/dihor-ha-ai-usage) i zaloguj się do Claude i/lub Codex. Bez `entities` karta sama znajdzie wszystkie sensory tej integracji, pogrupuje je według dostawcy i posortuje (5h, tydzień, miesiąc). Pasek zmienia kolor od 60% i 85% zużycia. Obok nazwy limitu widać odliczanie do resetu i jego dzień/godzinę (`show_reset_date: false` ukrywa datę). Na szerokiej karcie (od ok. 520 px) sekcje Claude i Codex układają się obok siebie.
 
-EN: Install the [dihor-ha-ai-usage](https://github.com/PawelWielga/dihor-ha-ai-usage) integration first and log in to Claude and/or Codex. Without `entities`, the card discovers all sensors of that integration, groups them by provider and sorts them (5h, weekly, monthly). The bar changes colour at 60% and 85% usage. Below each bar you see the reset countdown and its day/time (`show_reset_date: false` hides the date).
+EN: Install the [dihor-ha-ai-usage](https://github.com/PawelWielga/dihor-ha-ai-usage) integration first and log in to Claude and/or Codex. Without `entities`, the card discovers all sensors of that integration, groups them by provider and sorts them (5h, weekly, monthly). The bar changes colour at 60% and 85% usage. Next to each limit name you see the reset countdown and its day/time (`show_reset_date: false` hides the date). On a wide card (from about 520 px) the Claude and Codex sections sit side by side.
 
 ## Dopasowanie do dashboardu / Dashboard Fit
 

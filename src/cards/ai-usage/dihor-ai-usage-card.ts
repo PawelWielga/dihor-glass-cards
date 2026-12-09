@@ -27,8 +27,8 @@ const PROVIDERS: Record<string, { name: string; icon: string }> = {
 };
 
 const TEXT = {
-  en: { resetsIn: 'resets in', resetDue: 'reset due', empty: 'No usage sensors found. Install the Dihor AI Usage integration.', unavailable: 'unavailable' },
-  pl: { resetsIn: 'reset za', resetDue: 'reset wkrótce', empty: 'Brak sensorów. Zainstaluj integrację Dihor AI Usage.', unavailable: 'niedostępne' },
+  en: { resetsIn: 'reset', resetDue: 'reset due', empty: 'No usage sensors found. Install the Dihor AI Usage integration.', unavailable: 'unavailable' },
+  pl: { resetsIn: 'reset', resetDue: 'reset wkrótce', empty: 'Brak sensorów. Zainstaluj integrację Dihor AI Usage.', unavailable: 'niedostępne' },
 };
 
 export class AiUsageCard extends BaseDihorCard<AiUsageCardConfig> {
@@ -143,13 +143,13 @@ export class AiUsageCard extends BaseDihorCard<AiUsageCardConfig> {
       <div class="ai-usage-row level-${level}" title=${row.entityId}>
         <div class="ai-usage-row-top">
           <span class="ai-usage-label">${row.label}</span>
+          <span class="ai-usage-reset">${row.percent === undefined ? t.unavailable : reset ?? ''}</span>
           <span class="ai-usage-percent">${percentText}</span>
         </div>
         <div class="ai-usage-bar" role="progressbar" aria-label=${row.label}
           aria-valuemin="0" aria-valuemax="100" aria-valuenow=${row.percent === undefined ? nothing : Math.round(row.percent)}>
           <div class="ai-usage-bar-fill" style="width: ${row.percent ?? 0}%"></div>
         </div>
-        <div class="ai-usage-reset">${row.percent === undefined ? t.unavailable : reset ?? ''}</div>
       </div>
     `;
   }
