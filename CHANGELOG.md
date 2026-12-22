@@ -1,3 +1,10 @@
+## [4.9.3](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.9.2...v4.9.3) (2026-12-22)
+
+
+### Bug Fixes
+
+* **minecraft:** accept a server address or name as the prefix ([#101](https://github.com/PawelWielga/dihor-glass-cards/issues/101)) ([3388a13](https://github.com/PawelWielga/dihor-glass-cards/commit/3388a136a0e566d3d2c82eb61cc0045d68681954))
+
 ## [4.9.2](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.9.1...v4.9.2) (2026-12-09)
 
 
