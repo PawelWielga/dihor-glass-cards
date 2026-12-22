@@ -83,6 +83,21 @@ test('Minecraft unknown is not online', async ({ page }) => {
   await expect(card.locator('.dihor-badge')).toHaveText('Offline');
 });
 
+test('Minecraft accepts a server address as the prefix', async ({ page }) => {
+  const card = page.locator('dihor-minecraft-card');
+  await card.evaluate(element => {
+    const values = { 'binary_sensor.192_168_0_187_25565_status':'on', 'sensor.192_168_0_187_25565_world_message':'Zapraszamy',
+      'sensor.192_168_0_187_25565_version':'Paper 26.3', 'sensor.192_168_0_187_25565_players_online':'0',
+      'sensor.192_168_0_187_25565_players_max':'5', 'sensor.192_168_0_187_25565_latency':'2' };
+    const states = Object.fromEntries(Object.entries(values).map(([id, state]) => [id, { state, attributes:{} }]));
+    element.setConfig({ entity_prefix:'192.168.0.187:25565' });
+    element.hass = { ...element.hass, states };
+  });
+  await expect(card.locator('.dihor-badge')).toHaveText('Online');
+  await expect(card.locator('.info-value')).toHaveText('Zapraszamy');
+  await expect(card.locator('.stat-value')).toHaveText(['0 / 5', '2 ms', 'Paper 26.3']);
+});
+
 test('narrow TV card uses its own width; reduced motion is respected', async ({ page }) => {
   const card = page.locator('dihor-tv-remote-card');
   await card.evaluate(element => { element.style.width = '240px'; });

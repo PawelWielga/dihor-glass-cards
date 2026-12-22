@@ -83,8 +83,12 @@ type: module
 
 ```yaml
 type: custom:dihor-minecraft-card
-entity_prefix: server_minecraft
+entity_prefix: 192.168.0.10:25565
 ```
+
+PL: W `entity_prefix` podaj nazwę lub adres serwera widoczne w integracji Minecraft Server albo prefiks ID encji, na przykład `server_minecraft`.
+
+EN: Set `entity_prefix` to the server name or address shown in the Minecraft Server integration, or to an entity ID prefix such as `server_minecraft`.
 
 ### Toggle Button
 

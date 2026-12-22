@@ -4,6 +4,7 @@ import { registerCustomCard } from '../../shared/custom-card-registry';
 import type { HassFormField } from '../../../types/home-assistant';
 
 import { availableText, minecraftStatus, nonNegativeNumber } from '../../shared/entity-utils';
+import { minecraftEntityState, type MinecraftEntityKey } from './minecraft-utils';
 import cardCssStr from './dihor-minecraft-card.css';
 
 export interface MinecraftCardConfig extends BaseCardConfig {
@@ -23,14 +24,6 @@ export class MinecraftCard extends BaseDihorCard<MinecraftCardConfig> {
 
   setConfig(config: MinecraftCardConfig) {
     MinecraftCard.validateConfig(config);
-    if (
-      config.entity_prefix.startsWith('sensor.') ||
-      config.entity_prefix.startsWith('binary_sensor.')
-    ) {
-      console.warn(
-        '[dihor-minecraft-card] entity_prefix should not include "sensor." or "binary_sensor."'
-      );
-    }
     super.setConfig(config);
   }
 
@@ -59,13 +52,13 @@ export class MinecraftCard extends BaseDihorCard<MinecraftCardConfig> {
         },
       ],
       computeLabel: (schema: HassFormField) => {
-        if (schema.name === 'entity_prefix') return 'Entity Prefix';
+        if (schema.name === 'entity_prefix') return 'Server address or entity prefix';
         if (schema.name === 'title') return 'Card Title';
         return undefined;
       },
       computeHelper: (schema: HassFormField) => {
         if (schema.name === 'entity_prefix') {
-          return "Prefix for Minecraft sensor entities (e.g., 'minecraft_server' for sensor.minecraft_server_status)";
+          return "Server name or address as shown in Home Assistant (e.g., '192.168.0.10:25565') or an entity ID prefix (e.g., 'minecraft_server')";
         }
         if (schema.name === 'title') {
           return "Optional title for the card (defaults to 'Minecraft Server')";
@@ -97,23 +90,17 @@ export class MinecraftCard extends BaseDihorCard<MinecraftCardConfig> {
   protected renderCard() {
     if (!this.hass || !this._config) return html``;
 
-    const p = this._config.entity_prefix;
-    const getState = (suffix: string): string => {
-      return (
-        this.hass.states[`${p}${suffix}`]?.state ??
-        this.hass.states[`sensor.${p}${suffix}`]?.state ??
-        this.hass.states[`binary_sensor.${p}${suffix}`]?.state ??
-        'unavailable'
-      );
-    };
+    const { hass } = this;
+    const prefix = this._config.entity_prefix;
+    const getState = (key: MinecraftEntityKey) => minecraftEntityState(hass, prefix, key);
 
-    const status = minecraftStatus(getState('_status'));
+    const status = minecraftStatus(getState('status'));
     const online = status === 'online';
-    const worldMessage = online ? availableText(getState('_world_message')) ?? '—' : '—';
-    const version = online ? availableText(getState('_version')) ?? '—' : '—';
-    const playersOnline = online ? nonNegativeNumber(getState('_players_online')) : undefined;
-    const playersMax = online ? nonNegativeNumber(getState('_players_max')) : undefined;
-    const latency = online ? nonNegativeNumber(getState('_latency')) : undefined;
+    const worldMessage = online ? availableText(getState('motd')) ?? '—' : '—';
+    const version = online ? availableText(getState('version')) ?? '—' : '—';
+    const playersOnline = online ? nonNegativeNumber(getState('players_online')) : undefined;
+    const playersMax = online ? nonNegativeNumber(getState('players_max')) : undefined;
+    const latency = online ? nonNegativeNumber(getState('latency')) : undefined;
     const statusText = online ? 'Online' : status === 'offline' ? 'Offline' : 'Unknown';
     const statusClass = online ? 'dihor-badge-online' : status === 'offline' ? 'dihor-badge-offline' : 'dihor-badge-unknown';
     const title = this._config.title || 'Minecraft Server';
