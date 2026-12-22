@@ -26,8 +26,22 @@ export interface HassFormField {
   name: string;
 }
 
+export interface HassEntityRegistryEntry {
+  entity_id: string;
+  device_id?: string | null;
+  platform?: string;
+  translation_key?: string;
+}
+
+export interface HassDevice {
+  name?: string | null;
+  name_by_user?: string | null;
+}
+
 export interface HomeAssistant {
   states: Record<string, HassEntity | undefined>;
+  entities?: Record<string, HassEntityRegistryEntry | undefined>;
+  devices?: Record<string, HassDevice | undefined>;
   themes?: {
     darkMode?: boolean;
   };
