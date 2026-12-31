@@ -47,9 +47,11 @@ test('GlassKit spike: shadow DOM, reactive toggle and HA theme', async ({page, h
   await expect.poll(() => button.evaluate(el => getComputedStyle(el).transitionDuration.split(',').every(t => parseFloat(t)===0))).toBe(true);
   await page.evaluate(() => window.dihorPreview.setEntityState('switch.kitchen_led','unavailable'));
   await expect(button).toBeDisabled();
-  const size = await button.boundingBox();
-  expect(Math.round(size.height)).toBeGreaterThanOrEqual(44);
-  expect(Math.round(size.width)).toBeGreaterThanOrEqual(44);
+  // The :active press scale can outlast the tap; wait for the resting size.
+  await expect.poll(async () => {
+    const size = await button.boundingBox();
+    return Math.round(Math.min(size.height, size.width));
+  }).toBeGreaterThanOrEqual(44);
   // Raw CSS and gzip of the prototype source, not a minified production bundle delta.
   const metrics = {
     project:info.project.name, localCss:Buffer.byteLength(local), localGzip:gzipSync(local).length,

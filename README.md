@@ -20,6 +20,12 @@ PL: Wykorzystanie subskrypcji Claude i Codex: limity 5h, tygodniowe i per model 
 
 EN: Claude and Codex subscription usage: 5-hour, weekly and per-model limits with reset countdowns. Data comes from the [dihor-ha-ai-usage](https://github.com/PawelWielga/dihor-ha-ai-usage) integration.
 
+### `dihor-cycle-card`
+
+PL: Cykl menstruacyjny: pierścień z dniem cyklu, prognoza następnego okresu i kalendarz, w którym zapisujesz początek i koniec. Dane dostarcza integracja [Menstruation](https://github.com/SdrgonLee/LSR_Menstruation) (innego autora).
+
+EN: Menstrual cycle: a ring with the cycle day, the next period prediction and a calendar for recording starts and ends. Data comes from the third-party [Menstruation](https://github.com/SdrgonLee/LSR_Menstruation) integration.
+
 ### `dihor-minecraft-card`
 
 PL: Karta do podglądu statusu serwera Minecraft.
@@ -204,6 +210,28 @@ show_reset_date: true
 PL: Najpierw zainstaluj integrację [dihor-ha-ai-usage](https://github.com/PawelWielga/dihor-ha-ai-usage) i zaloguj się do Claude i/lub Codex. Bez `entities` karta sama znajdzie wszystkie sensory tej integracji, pogrupuje je według dostawcy i posortuje (5h, tydzień, miesiąc). Pasek zmienia kolor od 60% i 85% zużycia. Obok nazwy limitu widać odliczanie do resetu i jego dzień/godzinę (`show_reset_date: false` ukrywa datę). Na szerokiej karcie (od ok. 520 px) sekcje Claude i Codex układają się obok siebie.
 
 EN: Install the [dihor-ha-ai-usage](https://github.com/PawelWielga/dihor-ha-ai-usage) integration first and log in to Claude and/or Codex. Without `entities`, the card discovers all sensors of that integration, groups them by provider and sorts them (5h, weekly, monthly). The bar changes colour at 60% and 85% usage. Next to each limit name you see the reset countdown and its day/time (`show_reset_date: false` hides the date). On a wide card (from about 520 px) the Claude and Codex sections sit side by side.
+
+### Cycle
+
+```yaml
+type: custom:dihor-cycle-card
+title: Cykl
+show_calendar: true
+show_fertility: true
+editable: true
+# entity: calendar.anna_recorded_periods              # przy kilku profilach / with several profiles
+# predicted_entity: calendar.anna_predicted_periods   # tylko po zmianie nazw / only when renamed
+# fertile_entity: calendar.anna_fertility_estimates
+# ovulation_entity: calendar.anna_ovulation_estimates
+```
+
+PL: Najpierw dodaj w HACS repozytorium `https://github.com/SdrgonLee/LSR_Menstruation` typu `Integration`, zainstaluj je, zrestartuj Home Assistant i dodaj profil w `Ustawienia -> Urządzenia i usługi`. Bez `entity` karta użyje pierwszego profilu. Wybierz dzień w kalendarzu, aby zapisać początek lub koniec okresu albo usunąć wpis. `editable: false` wyłącza edycję, a `show_fertility: false` ukrywa dni płodne i owulację. Okres rozpoczęty przyciskiem na urządzeniu integracji trzeba też tam zakończyć.
+
+EN: First add `https://github.com/SdrgonLee/LSR_Menstruation` to HACS as an `Integration` repository, install it, restart Home Assistant and add a profile in `Settings -> Devices & services`. Without `entity`, the card uses the first profile. Select a calendar day to record a period start or end, or to delete a record. `editable: false` turns editing off and `show_fertility: false` hides the fertile window and ovulation. A period started with the button on the integration's device must also be ended there.
+
+PL: Prognozy to proste szacunki kalendarzowe, nie porada medyczna ani metoda antykoncepcji. Dane widzi każdy użytkownik Home Assistant z dostępem do tych encji.
+
+EN: Predictions are simple calendar estimates, not medical advice or a contraception method. Every Home Assistant user with access to these entities can see the data.
 
 ## Dopasowanie do dashboardu / Dashboard Fit
 

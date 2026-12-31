@@ -49,6 +49,8 @@
             'mdi:power': 'M13 3h-2v10h2V3m4.83 2.17-1.42 1.42A7 7 0 1 1 7.59 6.6L6.17 5.17A9 9 0 1 0 17.83 5.17Z',
             'mdi:sprinkler': 'M7 22h10v-2H7v2m1.5-3h7l-.8-4.8A4 4 0 0 0 12 11a4 4 0 0 0-2.7 3.2L8.5 19M12 2a3 3 0 0 0-3 3v1H6v2h12V6h-3V5a3 3 0 0 0-3-3m-1 4V5a1 1 0 1 1 2 0v1h-2M4.2 10.4 2.8 9 1 10.8l1.4 1.4 1.8-1.8m15.6 0 1.8 1.8 1.4-1.4L21.2 9l-1.4 1.4M5.5 14.5 3 14v2l2.1.4.4-1.9m13 0 .4 1.9L21 16v-2l-2.5.5Z',
             'mdi:toggle-switch': 'M17 7H7a5 5 0 0 0 0 10h10a5 5 0 0 0 0-10m0 8H7a3 3 0 0 1 0-6h10a3 3 0 0 1 0 6m0-5.5A2.5 2.5 0 1 0 17 14a2.5 2.5 0 0 0 0-5Z',
+            'mdi:chevron-left': 'M15.41 16.58 10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.42Z',
+            'mdi:chevron-right': 'M8.59 16.58 13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.42Z',
             'mdi:battery-70': 'M16 20H6V4h10v16m2-13h1v10h-1v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3M8 17h6v-3H8v3m0-4h6v-3H8v3m0-4h6V6H8v3Z',
           };
           const path = paths[icon] || paths['mdi:toggle-switch'];
@@ -316,7 +318,49 @@
           { key: 'title', value: 'AI' },
         ],
       },
+      {
+        id: 'cycle',
+        name: 'Cykl',
+        usage: [
+          { key: 'type', value: 'custom:dihor-cycle-card' },
+          { key: 'title', value: 'Cykl' },
+        ],
+      },
     ];
+
+    // Cycle mock data (menstruation integration), relative to today: day 9 of a 28-day cycle
+    const cycleDay = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+    const cycleEvent = (from, to = from) => ({ start: { date: cycleDay(from) }, end: { date: cycleDay(to + 1) } });
+    const cycleCalendars = {
+      'calendar.anna_recorded_periods': [cycleEvent(-64, -60), cycleEvent(-36, -32), cycleEvent(-8, -4)],
+      'calendar.anna_predicted_periods': [20, 48, 76].map(day => cycleEvent(day, day + 4)),
+      'calendar.anna_fertility_estimates': [6, 34, 62].flatMap(day => [cycleEvent(day - 5, day - 1), cycleEvent(day + 1)]),
+      'calendar.anna_ovulation_estimates': [6, 34, 62].map(day => cycleEvent(day)),
+    };
+
+    async function mockCallApi(method, path) {
+      if (path.startsWith('calendars/')) {
+        return structuredClone(cycleCalendars[path.split('?')[0].replace('calendars/', '')] || []);
+      }
+      const response = await fetch('/api/' + path, { method });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return response.json();
+    }
+
+    async function mockCallWS(message) {
+      return { entity_id: message.entity_id, config_entry_id: 'preview' };
+    }
+
+    function mockCycleService(service, data) {
+      const id = 'calendar.anna_recorded_periods';
+      const others = cycleCalendars[id].filter(event => event.start.date !== data.start_date);
+      if (service === 'record_period') {
+        const last = new Date(data.end_date || data.start_date);
+        last.setUTCDate(last.getUTCDate() + (data.end_date ? 1 : 5));
+        others.push({ start: { date: data.start_date }, end: { date: last.toISOString().slice(0, 10) } });
+      }
+      cycleCalendars[id] = others;
+    }
 
     // --- MOCK HOME ASSISTANT OBJECT ---
     let mockHass = {
@@ -377,6 +421,7 @@
         "sensor.claude_weekly_opus": { state: "91", attributes: { integration: "dihor_ai_usage", provider: "claude", label: "Weekly Opus", kind: "weekly", plan: "Max", resets_at: new Date(Date.now() + 3 * 86400000 + 5 * 3600000).toISOString() } },
         "sensor.codex_5h": { state: "12", attributes: { integration: "dihor_ai_usage", provider: "codex", label: "5h", kind: "session", plan: "plus", resets_at: new Date(Date.now() + 4 * 3600000).toISOString() } },
         "sensor.codex_weekly": { state: "48", attributes: { integration: "dihor_ai_usage", provider: "codex", label: "Weekly", kind: "weekly", plan: "plus", resets_at: new Date(Date.now() + 5 * 86400000).toISOString() } },
+        "calendar.anna_recorded_periods": { state: "off", attributes: { friendly_name: "Anna Recorded periods" } },
         // Minecraft Mock Data
         "server_minecraft_status": { state: "online" },
         "server_minecraft_world_message": { state: "Survival Server" },
@@ -388,7 +433,10 @@
       themes: {
         darkMode: false
       },
-      callService: mockCallService
+      config: { time_zone: 'UTC' },
+      callService: mockCallService,
+      callApi: mockCallApi,
+      callWS: mockCallWS
     };
 
     let failNextService = false;
@@ -416,6 +464,7 @@
         failNextService = false;
         throw new Error('Simulated service failure');
       }
+      if (domain === 'menstruation') return mockCycleService(service, data);
       const entityId = data.entity_id;
       const entity = mockHass.states[entityId];
       if (!entity || ['unknown', 'unavailable'].includes(entity.state)) throw new Error('Unavailable entity');
