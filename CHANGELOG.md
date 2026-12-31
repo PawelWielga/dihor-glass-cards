@@ -1,3 +1,10 @@
+## [4.10.1](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.10.0...v4.10.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **cycle:** fill the empty summary space with selectable layouts ([3d3a81f](https://github.com/PawelWielga/dihor-glass-cards/commit/3d3a81ff3da8d33ca8483fedcd3d81c430dd6dcc))
+
 # [4.10.0](https://github.com/PawelWielga/dihor-glass-cards/compare/v4.9.3...v4.10.0) (2026-12-31)
 
 
