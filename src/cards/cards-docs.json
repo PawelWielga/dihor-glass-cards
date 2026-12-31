@@ -607,5 +607,62 @@
         ]
       }
     ]
+  },
+  {
+    "id": "cycle",
+    "folder": "cycle",
+    "name": "dihor-cycle-card",
+    "icon": "mdi:calendar-heart",
+    "preview": {
+      "css": "dihor-cycle-card.css"
+    },
+    "subtitle": {
+      "pl": "Cykl menstruacyjny z prognozą i kalendarzem",
+      "en": "Menstrual cycle with predictions and a calendar"
+    },
+    "usage": [
+      {
+        "key": "type",
+        "value": "custom:dihor-cycle-card"
+      },
+      {
+        "key": "title",
+        "value": "Cykl"
+      },
+      {
+        "key": "show_calendar",
+        "value": true
+      },
+      {
+        "key": "show_fertility",
+        "value": true
+      },
+      {
+        "key": "editable",
+        "value": true
+      }
+    ],
+    "variants": [
+      {
+        "name": {
+          "pl": "Tylko podsumowanie",
+          "en": "Summary only"
+        },
+        "usage": [
+          {
+            "key": "type",
+            "value": "custom:dihor-cycle-card"
+          },
+          {
+            "key": "entity",
+            "value": "calendar.anna_recorded_periods"
+          },
+          {
+            "key": "show_calendar",
+            "value": false
+          }
+        ]
+      }
+    ]
   }
 ]

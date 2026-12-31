@@ -48,7 +48,13 @@ export interface HomeAssistant {
   language?: string;
   locale?: {
     language?: string;
+    first_weekday?: string;
   };
+  config?: {
+    time_zone?: string;
+  };
+  entities?: Record<string, { platform?: string } | undefined>;
+  callWS?<T>(message: { type: string; [key: string]: unknown }): Promise<T>;
   callService(
     domain: string,
     service: string,

@@ -1,0 +1,282 @@
+.cycle-card {
+  --dihor-cycle-period: #e0457b;
+  --dihor-cycle-fertile: #2fa89a;
+  --dihor-cycle-ovulation: #8a63d2;
+  --dihor-cycle-track: rgba(127, 127, 127, 0.18);
+}
+
+.cycle-content {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 14px;
+}
+
+.cycle-title {
+  color: var(--dihor-title-color);
+  font-size: 0.95rem;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.cycle-message,
+.cycle-sub {
+  color: var(--dihor-subtitle-color);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.cycle-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  --dihor-cycle-accent: var(--dihor-title-color);
+}
+
+.phase-period,
+.phase-late { --dihor-cycle-accent: var(--dihor-cycle-period); }
+.phase-fertile { --dihor-cycle-accent: var(--dihor-cycle-fertile); }
+.phase-ovulation { --dihor-cycle-accent: var(--dihor-cycle-ovulation); }
+
+.cycle-ring {
+  position: relative;
+  flex: 0 0 auto;
+  width: 124px;
+  height: 124px;
+}
+
+.cycle-ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cycle-arc {
+  fill: none;
+  stroke-width: 7;
+}
+
+.cycle-arc.track { stroke: var(--dihor-cycle-track); }
+.cycle-arc.period { stroke: var(--dihor-cycle-period); }
+.cycle-arc.fertile { stroke: var(--dihor-cycle-fertile); }
+.cycle-ovulation { fill: var(--dihor-cycle-ovulation); }
+
+.cycle-marker {
+  fill: #fff;
+  stroke: var(--dihor-cycle-accent);
+  stroke-width: 3;
+}
+
+.cycle-ring-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--dihor-subtitle-color);
+  font-size: 0.66rem;
+  font-weight: 650;
+}
+
+.cycle-ring-text strong {
+  color: var(--dihor-title-color);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.cycle-facts {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cycle-phase {
+  color: var(--dihor-title-color);
+  font-size: 1.05rem;
+  font-weight: 780;
+  line-height: 1.2;
+}
+
+.cycle-phase::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--dihor-cycle-accent);
+}
+
+.cycle-fact {
+  display: grid;
+  color: var(--dihor-subtitle-color);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.cycle-fact strong {
+  color: var(--dihor-title-color);
+  font-size: 0.95rem;
+}
+
+.cycle-fact em { font-style: normal; }
+
+.cycle-calendar {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--dihor-stat-bg);
+  border: 1px solid var(--dihor-stat-border-color);
+  box-shadow: inset 0 1px 0 var(--dihor-glass-inner-border);
+}
+
+.cycle-calendar button {
+  color: var(--dihor-title-color);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cycle-calendar button:disabled { cursor: default; }
+
+.cycle-calendar button:focus-visible {
+  outline: 2px solid var(--dihor-focus-ring);
+  outline-offset: 2px;
+}
+
+.cycle-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--dihor-title-color);
+  font-size: 0.86rem;
+  font-weight: 750;
+}
+
+.cycle-month button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.cycle-month button:disabled { opacity: 0.35; }
+
+.cycle-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  justify-items: center;
+}
+
+.cycle-weekday {
+  color: var(--dihor-subtitle-color);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.cycle-grid .cycle-day {
+  width: 100%;
+  max-width: 38px;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cycle-calendar .kind-period {
+  color: #fff;
+  background: var(--dihor-cycle-period);
+}
+
+.cycle-calendar .kind-predicted { border: 2px dashed var(--dihor-cycle-period); }
+.cycle-calendar .kind-fertile { background: rgba(47, 168, 154, 0.28); }
+
+.cycle-calendar .kind-ovulation {
+  color: #fff;
+  background: var(--dihor-cycle-ovulation);
+}
+
+.cycle-grid .is-today {
+  font-weight: 850;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cycle-grid .is-selected { box-shadow: 0 0 0 2px var(--dihor-title-color); }
+
+.cycle-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--dihor-subtitle-color);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.cycle-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cycle-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.cycle-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--dihor-divider-color);
+}
+
+.cycle-selected {
+  margin-right: auto;
+  color: var(--dihor-title-color);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.cycle-actions button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--dihor-cycle-period);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.cycle-actions .is-primary,
+.cycle-actions .is-danger {
+  color: #fff;
+  background: var(--dihor-cycle-period);
+}
+
+.cycle-actions button:disabled { opacity: 0.5; }
+
+.cycle-error {
+  color: var(--error-color, #c62828);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+/* Out of the grid flow, but still a live region for screen readers. */
+.cycle-error:empty { position: absolute; }

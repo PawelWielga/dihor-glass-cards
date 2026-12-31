@@ -489,3 +489,29 @@ test('explicit phone and battery stay stable when the person switches tracker', 
   await setState(page,'binary_sensor.test_android_charging','off');
   await expect(person.locator('.person-phone-battery')).not.toHaveClass(/is-charging/);
 });
+
+test('cycle card shows predictions and edits records', async ({ page, hasTouch }) => {
+  const card = page.locator('dihor-cycle-card');
+  const calls = () => page.evaluate(() => window.dihorPreview.getServiceCalls().filter(call => call.domain === 'menstruation'));
+  const today = new Date().toISOString().slice(0, 10);
+  await expect(card.locator('.cycle-ring-text strong')).toHaveText('9');
+  await expect(card.locator('.cycle-fact em')).toHaveText('in 20 days');
+  await expect(card.locator('.cycle-day.is-today')).toHaveAttribute('aria-pressed', 'true');
+
+  await page.evaluate(() => window.dihorPreview.failNextService());
+  await activate(card.getByRole('button', { name: 'Period ended' }), hasTouch);
+  await expect(card.getByRole('status')).toHaveText('Simulated service failure');
+
+  await activate(card.getByRole('button', { name: 'Period ended' }), hasTouch);
+  await expect(card.locator('.cycle-day.is-today')).toHaveClass(/kind-period/);
+  expect((await calls()).at(-1)).toMatchObject({ service: 'record_period', data: { config_entry_id: 'preview', end_date: today } });
+  await expect(card.getByRole('status')).toHaveText('');
+
+  const before = (await calls()).length;
+  await activate(card.getByRole('button', { name: 'Delete record' }), hasTouch);
+  expect((await calls()).length).toBe(before);
+  await activate(card.getByRole('button', { name: 'Confirm delete' }), hasTouch);
+  await activate(card.getByRole('button', { name: 'Period started' }), hasTouch);
+  await expect(card.locator('.cycle-ring-text strong')).toHaveText('1');
+  expect((await calls()).at(-1)).toMatchObject({ service: 'record_period', data: { start_date: today } });
+});
