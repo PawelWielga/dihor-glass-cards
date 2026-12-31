@@ -11,6 +11,7 @@ import {
   summarize,
   todayIn,
   toIso,
+  upcomingEvents,
   type CycleData,
 } from '../../src/cards/cycle/cycle-utils';
 
@@ -74,6 +75,18 @@ describe('cycle card helpers', () => {
     // The integration already predicts the following cycle here.
     const rolled = { ...data, predicted: [range('2026-04-26', '2026-04-30'), range('2026-05-24', '2026-05-28')] };
     expect(summarize(rolled, day('2026-04-05'))).toMatchObject({ phase: 'late', daysUntil: -7, nextStart: day('2026-03-29') });
+  });
+
+  it('lists the nearest events and joins the fertile window around ovulation', () => {
+    const next = day('2026-03-29');
+    const period = { kind: 'period', start: next, end: next };
+    const ovulation = { kind: 'ovulation', ...range('2026-03-15', '2026-03-15') };
+    const fertile = { kind: 'fertile', ...range('2026-03-10', '2026-03-16') };
+    expect(upcomingEvents(data, day('2026-03-07'), next)).toEqual([fertile, ovulation, period]);
+    expect(upcomingEvents(data, day('2026-03-16'), next)).toEqual([fertile, period]);
+    expect(upcomingEvents(data, day('2026-03-17'), next)).toEqual([period]);
+    expect(upcomingEvents({ ...data, fertile: [], ovulation: [] }, day('2026-03-07'), next)).toEqual([period]);
+    expect(upcomingEvents(data, day('2026-03-07'), undefined)).toEqual([]);
   });
 
   it('gives recorded days priority', () => {

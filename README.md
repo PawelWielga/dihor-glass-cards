@@ -216,6 +216,7 @@ EN: Install the [dihor-ha-ai-usage](https://github.com/PawelWielga/dihor-ha-ai-u
 ```yaml
 type: custom:dihor-cycle-card
 title: Cykl
+layout: list   # list | bar | tiles
 show_calendar: true
 show_fertility: true
 editable: true
@@ -225,9 +226,9 @@ editable: true
 # ovulation_entity: calendar.anna_ovulation_estimates
 ```
 
-PL: Najpierw dodaj w HACS repozytorium `https://github.com/SdrgonLee/LSR_Menstruation` typu `Integration`, zainstaluj je, zrestartuj Home Assistant i dodaj profil w `Ustawienia -> Urządzenia i usługi`. Bez `entity` karta użyje pierwszego profilu. Wybierz dzień w kalendarzu, aby zapisać początek lub koniec okresu albo usunąć wpis. `editable: false` wyłącza edycję, a `show_fertility: false` ukrywa dni płodne i owulację. Okres rozpoczęty przyciskiem na urządzeniu integracji trzeba też tam zakończyć.
+PL: Najpierw dodaj w HACS repozytorium `https://github.com/SdrgonLee/LSR_Menstruation` typu `Integration`, zainstaluj je, zrestartuj Home Assistant i dodaj profil w `Ustawienia -> Urządzenia i usługi`. Bez `entity` karta użyje pierwszego profilu. Wybierz dzień w kalendarzu, aby zapisać początek lub koniec okresu albo usunąć wpis. `layout` zmienia podsumowanie nad kalendarzem: `list` (domyślnie) to pierścień i lista terminów, `bar` to oś cyklu na całą szerokość, a `tiles` to pierścień i kafelki. `editable: false` wyłącza edycję, a `show_fertility: false` ukrywa dni płodne i owulację. Okres rozpoczęty przyciskiem na urządzeniu integracji trzeba też tam zakończyć.
 
-EN: First add `https://github.com/SdrgonLee/LSR_Menstruation` to HACS as an `Integration` repository, install it, restart Home Assistant and add a profile in `Settings -> Devices & services`. Without `entity`, the card uses the first profile. Select a calendar day to record a period start or end, or to delete a record. `editable: false` turns editing off and `show_fertility: false` hides the fertile window and ovulation. A period started with the button on the integration's device must also be ended there.
+EN: First add `https://github.com/SdrgonLee/LSR_Menstruation` to HACS as an `Integration` repository, install it, restart Home Assistant and add a profile in `Settings -> Devices & services`. Without `entity`, the card uses the first profile. Select a calendar day to record a period start or end, or to delete a record. `layout` changes the summary above the calendar: `list` (default) is a ring with a list of dates, `bar` is a full-width cycle bar and `tiles` is a ring with tiles. `editable: false` turns editing off and `show_fertility: false` hides the fertile window and ovulation. A period started with the button on the integration's device must also be ended there.
 
 PL: Prognozy to proste szacunki kalendarzowe, nie porada medyczna ani metoda antykoncepcji. Dane widzi każdy użytkownik Home Assistant z dostępem do tych encji.
 

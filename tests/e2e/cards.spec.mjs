@@ -491,11 +491,11 @@ test('explicit phone and battery stay stable when the person switches tracker', 
 });
 
 test('cycle card shows predictions and edits records', async ({ page, hasTouch }) => {
-  const card = page.locator('dihor-cycle-card');
+  const card = page.locator('dihor-cycle-card').first();
   const calls = () => page.evaluate(() => window.dihorPreview.getServiceCalls().filter(call => call.domain === 'menstruation'));
   const today = new Date().toISOString().slice(0, 10);
   await expect(card.locator('.cycle-ring-text strong')).toHaveText('9');
-  await expect(card.locator('.cycle-fact em')).toHaveText('in 20 days');
+  await expect(card.locator('.cycle-event em')).toHaveText(['in 1 day', 'in 6 days', 'in 20 days']);
   await expect(card.locator('.cycle-day.is-today')).toHaveAttribute('aria-pressed', 'true');
 
   await page.evaluate(() => window.dihorPreview.failNextService());
@@ -514,4 +514,24 @@ test('cycle card shows predictions and edits records', async ({ page, hasTouch }
   await activate(card.getByRole('button', { name: 'Period started' }), hasTouch);
   await expect(card.locator('.cycle-ring-text strong')).toHaveText('1');
   expect((await calls()).at(-1)).toMatchObject({ service: 'record_period', data: { start_date: today } });
+});
+
+test('cycle card layouts can be switched', async ({ page }) => {
+  const card = page.locator('dihor-cycle-card').first();
+  const setConfig = config => card.evaluate((element, value) => element.setConfig({ type: 'custom:dihor-cycle-card', ...value }), config);
+
+  await setConfig({ layout: 'bar' });
+  await expect(card.locator('.cycle-ring')).toHaveCount(0);
+  await expect(card.locator('.cycle-heading strong')).toHaveText('in 20 days');
+  await expect(card.locator('.cycle-bar-day')).toHaveText('cycle day 9 of 28');
+  await expect(card.locator('.cycle-bar-dates span')).toHaveCount(4);
+
+  await setConfig({ layout: 'tiles' });
+  await expect(card.locator('.cycle-tile')).toHaveCount(4);
+  await setConfig({ layout: 'tiles', show_fertility: false });
+  await expect(card.locator('.cycle-tile')).toHaveCount(2);
+
+  await setConfig({});
+  await expect(card.locator('.cycle-event')).toHaveCount(3);
+  await expect(setConfig({ layout: 'grid' })).rejects.toThrow('layout must be one of');
 });

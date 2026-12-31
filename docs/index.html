@@ -321,9 +321,30 @@
       {
         id: 'cycle',
         name: 'Cykl',
-        usage: [
-          { key: 'type', value: 'custom:dihor-cycle-card' },
-          { key: 'title', value: 'Cykl' },
+        variants: [
+          {
+            name: 'Lista / List',
+            usage: [
+              { key: 'type', value: 'custom:dihor-cycle-card' },
+              { key: 'title', value: 'Cykl' },
+            ],
+          },
+          {
+            name: 'Oś cyklu / Bar',
+            usage: [
+              { key: 'type', value: 'custom:dihor-cycle-card' },
+              { key: 'layout', value: 'bar' },
+              { key: 'show_calendar', value: false },
+            ],
+          },
+          {
+            name: 'Kafelki / Tiles',
+            usage: [
+              { key: 'type', value: 'custom:dihor-cycle-card' },
+              { key: 'layout', value: 'tiles' },
+              { key: 'show_calendar', value: false },
+            ],
+          },
         ],
       },
     ];

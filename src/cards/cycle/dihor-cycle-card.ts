@@ -16,16 +16,22 @@ import {
   toDate,
   todayIn,
   toIso,
+  upcomingEvents,
   type CalendarIds,
   type CalendarKey,
   type CycleData,
   type CycleSummary,
   type DayRange,
+  type UpcomingEvent,
 } from './cycle-utils';
 import cardCssStr from './dihor-cycle-card.css';
 
+const LAYOUTS = ['list', 'bar', 'tiles'] as const;
+export type CycleLayout = (typeof LAYOUTS)[number];
+
 export interface CycleCardConfig extends BaseCardConfig {
   title?: string;
+  layout?: CycleLayout;
   entity?: string;
   predicted_entity?: string;
   fertile_entity?: string;
@@ -45,7 +51,9 @@ const TEXT = {
   en: {
     phases: { empty: 'No records yet', stale: 'No recent record', period: 'Period', late: 'Past the expected date', ovulation: 'Estimated ovulation', fertile: 'Fertile window', follicular: 'Follicular phase', luteal: 'Luteal phase' },
     kinds: { period: 'Period', predicted: 'Predicted', ovulation: 'Ovulation', fertile: 'Fertile window' },
-    cycleDay: 'cycle day', of: 'of', next: 'Next period', cycle: 'Cycle', today: 'today', in: 'in', ago: 'late',
+    cycleDay: 'cycle day', of: 'of', next: 'Next period', cycle: 'Cycle', length: 'Cycle length', estimated: 'estimated',
+    today: 'today', now: 'now', in: 'in', ago: 'late',
+    events: { fertile: 'Fertile window', ovulation: 'Ovulation', period: 'Next period' },
     missing: 'No cycle calendar found. Install the Menstruation integration.',
     loadError: 'Could not load the calendar.', saveError: 'Could not save the change.',
     hint: 'Select the first day of the last period.', startHint: 'To move the start, delete this record first.',
@@ -55,7 +63,9 @@ const TEXT = {
   pl: {
     phases: { empty: 'Brak wpisów', stale: 'Brak aktualnego wpisu', period: 'Okres', late: 'Po przewidywanym terminie', ovulation: 'Szacowana owulacja', fertile: 'Dni płodne', follicular: 'Faza folikularna', luteal: 'Faza lutealna' },
     kinds: { period: 'Okres', predicted: 'Przewidywany', ovulation: 'Owulacja', fertile: 'Dni płodne' },
-    cycleDay: 'dzień cyklu', of: 'z', next: 'Następny okres', cycle: 'Cykl', today: 'dziś', in: 'za', ago: 'po terminie',
+    cycleDay: 'dzień cyklu', of: 'z', next: 'Następny okres', cycle: 'Cykl', length: 'Długość cyklu', estimated: 'szacowana',
+    today: 'dziś', now: 'trwa', in: 'za', ago: 'po terminie',
+    events: { fertile: 'Dni płodne', ovulation: 'Owulacja', period: 'Następny okres' },
     missing: 'Brak kalendarza cyklu. Zainstaluj integrację Menstruation.',
     loadError: 'Nie udało się wczytać kalendarza.', saveError: 'Nie udało się zapisać zmiany.',
     hint: 'Wybierz pierwszy dzień ostatniego okresu.', startHint: 'Aby przesunąć początek, najpierw usuń ten wpis.',
@@ -113,6 +123,19 @@ export class CycleCard extends BaseDihorCard<CycleCardConfig> {
     return {
       schema: [
         { name: 'title', selector: { text: {} } },
+        {
+          name: 'layout',
+          selector: {
+            select: {
+              mode: 'dropdown',
+              options: [
+                { value: 'list', label: 'Ring and list' },
+                { value: 'bar', label: 'Cycle bar' },
+                { value: 'tiles', label: 'Ring and tiles' },
+              ],
+            },
+          },
+        },
         { name: 'entity', selector: calendar },
         { name: 'predicted_entity', selector: calendar },
         { name: 'fertile_entity', selector: calendar },
@@ -124,6 +147,7 @@ export class CycleCard extends BaseDihorCard<CycleCardConfig> {
       computeLabel: (schema: HassFormField) => {
         switch (schema.name) {
           case 'title': return 'Title';
+          case 'layout': return 'Summary layout';
           case 'entity': return 'Recorded periods calendar';
           case 'predicted_entity': return 'Predicted periods calendar';
           case 'fertile_entity': return 'Fertility estimates calendar';
@@ -136,6 +160,7 @@ export class CycleCard extends BaseDihorCard<CycleCardConfig> {
       },
       computeHelper: (schema: HassFormField) => {
         switch (schema.name) {
+          case 'layout': return 'Defaults to ring and list';
           case 'entity': return 'Leave empty to use the first profile; required with several profiles';
           case 'predicted_entity':
           case 'fertile_entity':
@@ -186,42 +211,126 @@ export class CycleCard extends BaseDihorCard<CycleCardConfig> {
 
   private renderData(data: CycleData) {
     return html`
-      ${this.renderSummary(summarize(data, this.today))}
+      ${this.renderSummary(summarize(data, this.today), data)}
       ${this._config.show_calendar ?? true ? this.renderCalendar(data) : nothing}
     `;
   }
 
-  private renderSummary(summary: CycleSummary) {
-    const t = this.text;
-    const { cycleDay, cycleLength, nextStart, daysUntil } = summary;
-    let countdown = '';
-    if (daysUntil === 0) countdown = t.today;
-    else if (daysUntil !== undefined) {
-      const days = dayCount(Math.abs(daysUntil), this.polish);
-      countdown = daysUntil > 0 ? `${t.in} ${days}` : `${days} ${t.ago}`;
-    }
+  private renderSummary(summary: CycleSummary, data: CycleData) {
+    const events = upcomingEvents(data, this.today, summary.nextStart);
+    const layout = this._config.layout || 'list';
     return html`
-      <div class="cycle-summary phase-${summary.phase}">
-        ${this.renderRing(summary)}
-        <div class="cycle-facts">
-          <div class="cycle-phase">${t.phases[summary.phase]}</div>
-          ${nextStart === undefined
-            ? html`<div class="cycle-sub">${t.hint}</div>`
-            : html`
-              <div class="cycle-fact">
-                <span>${t.next}</span>
-                <strong>${this.format(nextStart, { day: 'numeric', month: 'long' })}</strong>
-                <em>${countdown}</em>
-              </div>`}
-          ${cycleDay !== undefined && cycleLength
-            ? html`<div class="cycle-sub">${t.cycle}: ${dayCount(cycleLength, this.polish)}</div>`
-            : nothing}
-        </div>
+      <div class="cycle-summary layout-${layout} phase-${summary.phase}">
+        ${layout === 'bar'
+          ? this.renderBar(summary)
+          : layout === 'tiles' ? this.renderTiles(summary, events) : this.renderList(summary, events)}
       </div>
     `;
   }
 
-  private renderRing({ cycleDay, cycleLength, periodLength, ovulationDay }: CycleSummary) {
+  private renderList(summary: CycleSummary, events: UpcomingEvent[]) {
+    const t = this.text;
+    return html`
+      ${this.renderRing(summary, t.cycleDay)}
+      <div class="cycle-facts">
+        <div class="cycle-heading">
+          <span class="cycle-phase">${t.phases[summary.phase]}</span>
+          ${summary.cycleLength
+            ? html`<span class="cycle-sub">${t.cycle}: ${dayCount(summary.cycleLength, this.polish)}</span>`
+            : nothing}
+        </div>
+        ${events.length ? nothing : html`<div class="cycle-sub">${t.hint}</div>`}
+        ${events.map((event) => html`
+          <div class="cycle-event event-${event.kind}">
+            <span class="cycle-event-name">${t.events[event.kind]}</span>
+            <strong>${this.formatRange(event)}</strong>
+            <em>${this.countdown(event)}</em>
+          </div>`)}
+      </div>
+    `;
+  }
+
+  private renderTiles(summary: CycleSummary, events: UpcomingEvent[]) {
+    const t = this.text;
+    return html`
+      ${this.renderRing(summary, t.phases[summary.phase])}
+      ${events.length
+        ? html`
+          <div class="cycle-tiles">
+            ${events.map((event) => html`
+              <div class="cycle-tile event-${event.kind}">
+                <span class="cycle-event-name">${t.events[event.kind]}</span>
+                <strong>${this.formatRange(event)}</strong>
+                <em>${this.countdown(event)}</em>
+              </div>`)}
+            ${summary.cycleLength
+              ? html`
+                <div class="cycle-tile">
+                  <span class="cycle-event-name">${t.length}</span>
+                  <strong>${dayCount(summary.cycleLength, this.polish)}</strong>
+                  <em>${t.estimated}</em>
+                </div>`
+              : nothing}
+          </div>`
+        : html`<div class="cycle-facts cycle-sub">${t.hint}</div>`}
+    `;
+  }
+
+  private renderBar({ phase, cycleDay, cycleLength, periodLength, ovulationDay, nextStart }: CycleSummary) {
+    const t = this.text;
+    const heading = html`
+      <div class="cycle-heading">
+        <span>
+          <span class="cycle-phase">${t.phases[phase]}</span>
+          ${cycleDay !== undefined
+            ? html`<span class="cycle-sub cycle-bar-day">${t.cycleDay} ${cycleDay}${cycleLength ? ` ${t.of} ${cycleLength}` : ''}</span>`
+            : nothing}
+        </span>
+        ${nextStart === undefined
+          ? nothing
+          : html`<span class="cycle-sub">${t.next} <strong>${this.countdown({ start: nextStart, end: nextStart })}</strong></span>`}
+      </div>
+    `;
+    if (cycleDay === undefined || !cycleLength || nextStart === undefined) {
+      return html`${heading}<div class="cycle-sub">${t.hint}</div>`;
+    }
+    const percent = (days: number) => `${(Math.min(Math.max(days, 0), cycleLength) / cycleLength) * 100}%`;
+    const first = nextStart - cycleLength;
+    const fertileFrom = ovulationDay ? Math.max(0, ovulationDay - 6) : undefined;
+    const label = (day: number) => this.format(day, { day: 'numeric', month: 'short' });
+    return html`
+      ${heading}
+      <div class="cycle-bar" aria-hidden="true">
+        ${fertileFrom !== undefined && ovulationDay
+          ? html`<i class="fertile" style=${`left:${percent(fertileFrom)};width:${percent(ovulationDay + 1 - fertileFrom)}`}></i>`
+          : nothing}
+        ${periodLength ? html`<i class="period" style=${`left:0;width:${percent(periodLength)}`}></i>` : nothing}
+        ${ovulationDay ? html`<b class="ovulation" style=${`left:${percent(ovulationDay - 0.5)}`}></b>` : nothing}
+        <b class="marker" style=${`left:${percent(Math.min(cycleDay, cycleLength) - 0.5)}`}></b>
+      </div>
+      <div class="cycle-bar-dates">
+        ${fertileFrom !== undefined && fertileFrom / cycleLength < 0.2 ? nothing : html`<span>${label(first)}</span>`}
+        ${fertileFrom !== undefined && ovulationDay
+          ? html`
+            <span role="img" style=${`left:${percent(fertileFrom)}`}
+              aria-label=${`${t.events.fertile}: ${label(first + fertileFrom)}`}>${label(first + fertileFrom)}</span>
+            <span role="img" style=${`left:${percent(ovulationDay - 1)}`}
+              aria-label=${`${t.events.ovulation}: ${label(first + ovulationDay - 1)}`}>${label(first + ovulationDay - 1)}</span>`
+          : nothing}
+        <span class="is-last">${label(nextStart)}</span>
+      </div>
+    `;
+  }
+
+  private countdown({ start, end }: DayRange) {
+    const t = this.text;
+    if (start === this.today) return t.today;
+    if (start < this.today && end >= this.today) return t.now;
+    const days = dayCount(Math.abs(start - this.today), this.polish);
+    return start > this.today ? `${t.in} ${days}` : `${days} ${t.ago}`;
+  }
+
+  private renderRing({ cycleDay, cycleLength, periodLength, ovulationDay }: CycleSummary, caption: string) {
     const t = this.text;
     const length = cycleLength ?? 28;
     const point = (position: number, radius = 42) => {
@@ -237,7 +346,7 @@ export class CycleCard extends BaseDihorCard<CycleCardConfig> {
     const marker = known ? point(Math.min(cycleDay, length) - 0.5) : undefined;
     const label = cycleDay === undefined ? '' : `${cycleDay} ${t.cycleDay}`;
     return html`
-      <div class="cycle-ring" role="img" aria-label=${label || t.phases.empty}>
+      <div class="cycle-ring" role="img" aria-label=${[label, caption === t.cycleDay ? '' : caption].filter(Boolean).join(', ') || t.phases.empty}>
         <svg viewBox="0 0 100 100" aria-hidden="true">
           <circle class="cycle-arc track" cx="50" cy="50" r="42"></circle>
           ${known && ovulationDay ? arc(Math.max(0, ovulationDay - 6), 7, 'fertile') : nothing}
@@ -247,7 +356,7 @@ export class CycleCard extends BaseDihorCard<CycleCardConfig> {
         </svg>
         <div class="cycle-ring-text">
           <strong>${cycleDay ?? '—'}</strong>
-          <span>${t.cycleDay}</span>
+          <span>${caption}</span>
         </div>
       </div>
     `;
@@ -433,6 +542,15 @@ export class CycleCard extends BaseDihorCard<CycleCardConfig> {
     }
   }
 
+  private formatRange({ start, end }: DayRange) {
+    const short = (day: number) => this.format(day, { day: 'numeric', month: 'short' });
+    if (start === end) return short(start);
+    const sameMonth = toDate(start).getUTCMonth() === toDate(end).getUTCMonth();
+    // "15–21 sty", but "Jan 15–21": the month position depends on the language.
+    if (!sameMonth) return `${short(start)} – ${short(end)}`;
+    return short(start).replace(String(toDate(start).getUTCDate()), `${toDate(start).getUTCDate()}–${toDate(end).getUTCDate()}`);
+  }
+
   getCardSize() {
     return this._config?.show_calendar ?? true ? 9 : 3;
   }
@@ -443,6 +561,9 @@ export class CycleCard extends BaseDihorCard<CycleCardConfig> {
 
   private static validateConfig(config: CycleCardConfig) {
     if (!config || typeof config !== 'object') throw new Error('Invalid configuration');
+    if (config.layout && !LAYOUTS.includes(config.layout)) {
+      throw new Error(`layout must be one of: ${LAYOUTS.join(', ')}`);
+    }
     for (const key of ENTITY_OPTIONS) {
       const value = config[key];
       if (value && (typeof value !== 'string' || !value.startsWith('calendar.'))) {

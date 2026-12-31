@@ -28,6 +28,12 @@ export interface CycleSummary {
   daysUntil?: number;
 }
 
+export interface UpcomingEvent {
+  kind: 'fertile' | 'ovulation' | 'period';
+  start: number;
+  end: number;
+}
+
 export interface DayActions {
   canStart: boolean;
   /** Record that would end on the selected day. */
@@ -147,6 +153,25 @@ export function summarize(data: CycleData, today: number): CycleSummary {
   else phase = ovulationDay !== undefined && cycleDay < ovulationDay ? 'follicular' : 'luteal';
 
   return { phase, cycleDay, cycleLength, periodLength, ovulationDay, nextStart, daysUntil };
+}
+
+/** The nearest fertile window, ovulation and period, soonest first. */
+export function upcomingEvents(data: CycleData, today: number, nextStart: number | undefined): UpcomingEvent[] {
+  if (nextStart === undefined) return [];
+  const events: UpcomingEvent[] = [{ kind: 'period', start: nextStart, end: nextStart }];
+  const ovulation = data.ovulation.find((range) => range.end >= today);
+  if (ovulation) events.push({ kind: 'ovulation', ...ovulation });
+
+  // The integration leaves the ovulation day out of the fertile window, which splits it in two.
+  const windows: DayRange[] = [];
+  for (const range of [...data.fertile, ...data.ovulation].sort((a, b) => a.start - b.start)) {
+    const last = windows[windows.length - 1];
+    if (last && range.start <= last.end + 1) last.end = Math.max(last.end, range.end);
+    else windows.push({ ...range });
+  }
+  const fertile = data.fertile.length ? windows.find((range) => range.end >= today) : undefined;
+  if (fertile) events.push({ kind: 'fertile', ...fertile });
+  return events.sort((a, b) => a.start - b.start);
 }
 
 export function dayActions(day: number, today: number, recorded: DayRange[]): DayActions {

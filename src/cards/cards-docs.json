@@ -630,6 +630,10 @@
         "value": "Cykl"
       },
       {
+        "key": "layout",
+        "value": "list"
+      },
+      {
         "key": "show_calendar",
         "value": true
       },
@@ -643,6 +647,38 @@
       }
     ],
     "variants": [
+      {
+        "name": {
+          "pl": "Oś cyklu",
+          "en": "Cycle bar"
+        },
+        "usage": [
+          {
+            "key": "type",
+            "value": "custom:dihor-cycle-card"
+          },
+          {
+            "key": "layout",
+            "value": "bar"
+          }
+        ]
+      },
+      {
+        "name": {
+          "pl": "Pierścień i kafelki",
+          "en": "Ring and tiles"
+        },
+        "usage": [
+          {
+            "key": "type",
+            "value": "custom:dihor-cycle-card"
+          },
+          {
+            "key": "layout",
+            "value": "tiles"
+          }
+        ]
+      },
       {
         "name": {
           "pl": "Tylko podsumowanie",
